@@ -1,0 +1,38 @@
+{
+  "created_at_utc": "2026-12-18T22:03:12.850728+00:00",
+  "purpose": "Replace the disagreement-score review queue with Mondrian conformal routing",
+  "replaces": "review_idx = np.argsort(-uncertainty)[:review_n] in src/statistics/analyze_threshold_tradeoffs.py",
+  "data": {
+    "source": "reports/threshold_analysis/calibrated_oof_predictions.csv.gz",
+    "basis": "out-of-fold predictions over the training partition, averaged per transaction within each repeat",
+    "conformal_split": "50/50 stratified per repeat; quantiles calibrated on one half, routing judged on the other"
+  },
+  "comparison_rule": "For each conformal operating point the threshold method is given the SAME review capacity and its threshold is tuned to the SAME fraud capture, so the remaining false-alert difference isolates the routing rule.",
+  "accounting_convention": "A fraud sent to human review counts as reachable, not as caught. This is the same optimistic convention as the existing threshold report, kept for comparability. Human review accuracy is not measured anywhere in this project.",
+  "alpha_grid": {
+    "fraud": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "legitimate": [
+      0.0005,
+      0.001,
+      0.005,
+      0.01,
+      0.02,
+      0.05
+    ]
+  },
+  "limitations": [
+    "Scenarios on the training partition's out-of-fold predictions, not a future period.",
+    "The 50/50 conformal split halves the frauds available for calibration.",
+    "Conformal coverage assumes exchangeability; the temporal protocol in reports/validation/ shows mild drift over the 48-hour capture.",
+    "Review capacity is treated as a hard cap; in practice queues absorb bursts."
+  ],
+  "outputs": [
+    "reports/uncertainty/conformal_review_routing_folds.csv",
+    "reports/uncertainty/conformal_review_routing_summary.csv",
+    "reports/uncertainty/disagreement_ranking_diagnostic.csv"
+  ]
+}

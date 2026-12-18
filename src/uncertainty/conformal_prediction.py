@@ -95,8 +95,17 @@ ALPHA_LEGITIMATE = (0.0005, 0.001, 0.005, 0.01, 0.05)
 N_JOBS = 4
 
 
-def build_calibrated(model: str, params: dict, imbalance_ratio: float):
-    """Champion-family configurations, sigmoid-calibrated as in the current artifacts."""
+def build_calibrated(model: str, params: dict, imbalance_ratio: float,
+                     method: str = "sigmoid"):
+    """Champion-family configurations, calibrated with the requested method.
+
+    Both sigmoid and isotonic are evaluated. Isotonic gives the better ECE
+    (1.99e-4 against 3.51e-4 for XGBoost, reports/calibration/), and the objection that
+    previously ruled it out - that it collapses the disagreement score into a step
+    function - stops applying once conformal prediction replaces that score. Whether it
+    is actually preferable is an empirical question about coverage and review cost, and
+    that is what this script now answers rather than assumes.
+    """
     if model == "random_forest":
         base = RandomForestClassifier(
             class_weight="balanced_subsample", n_jobs=N_JOBS,
@@ -109,7 +118,7 @@ def build_calibrated(model: str, params: dict, imbalance_ratio: float):
             random_state=TUNING_SEED, verbosity=0, **params
         )
     return CalibratedClassifierCV(
-        estimator=base, method="sigmoid",
+        estimator=base, method=method,
         cv=StratifiedKFold(CALIBRATION_FOLDS, shuffle=True, random_state=TUNING_SEED),
         ensemble=True,
     )
@@ -215,8 +224,10 @@ def main() -> None:
     y_conformal_array = y_conformal.to_numpy()
     records, per_model = [], {}
 
-    for model in ("xgboost", "random_forest"):
-        estimator = build_calibrated(model, best[model], imbalance_ratio)
+    for model, method in (("xgboost", "sigmoid"), ("xgboost", "isotonic"),
+                          ("random_forest", "sigmoid"), ("random_forest", "isotonic")):
+        label = f"{model}__{method}"
+        estimator = build_calibrated(model, best[model], imbalance_ratio, method=method)
         started = time.perf_counter()
         estimator.fit(X_fit, y_fit)
         fit_seconds = time.perf_counter() - started
@@ -230,7 +241,7 @@ def main() -> None:
             1: 1.0 - p_conformal[y_conformal_array == 1],      # 1 - p_1
         }
 
-        per_model[model] = {
+        per_model[label] = {
             "fit_seconds": round(fit_seconds, 1),
             "calibration_scores": {
                 "legitimate_n": n_cal_legit, "fraud_n": n_cal_fraud,
@@ -246,7 +257,7 @@ def main() -> None:
                 quantiles = mondrian_quantiles(scores_by_class, alpha_by_class)
                 summary = evaluate_sets(y_holdout_array, p_holdout, quantiles)
                 summary.update({
-                    "model": model,
+                    "model": model, "calibration": method, "candidate": label,
                     "alpha_fraud": alpha_fraud,
                     "alpha_legitimate": alpha_legit,
                     "promised_min_coverage_fraud": 1 - alpha_fraud,
@@ -257,8 +268,8 @@ def main() -> None:
                     "legitimate_quantile_attainable": bool(np.isfinite(quantiles[0])),
                 })
                 records.append(summary)
-                per_model[model]["alphas"][f"fraud={alpha_fraud},legit={alpha_legit}"] = summary
-                print(f"{model:<14} a_fraud={alpha_fraud:<5} a_legit={alpha_legit:<7} "
+                per_model[label]["alphas"][f"fraud={alpha_fraud},legit={alpha_legit}"] = summary
+                print(f"{label:<26} a_fraud={alpha_fraud:<5} a_legit={alpha_legit:<7} "
                       f"cov|fraud={summary['coverage_given_fraud']:.4f} "
                       f"cov|legit={summary['coverage_given_legitimate']:.4f} "
                       f"review={summary['share_routed_to_review']*100:6.2f}% "
@@ -272,7 +283,7 @@ def main() -> None:
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     table = pd.DataFrame(records)
     columns = [
-        "model", "alpha_fraud", "alpha_legitimate",
+        "model", "calibration", "candidate", "alpha_fraud", "alpha_legitimate",
         "promised_min_coverage_fraud", "promised_min_coverage_legitimate",
         "coverage_given_fraud", "coverage_given_legitimate",
         "coverage_overall", "mean_set_size", "share_routed_to_review",
@@ -296,7 +307,8 @@ def main() -> None:
             "uninformative here. Class-conditional calibration guarantees coverage "
             "separately for the fraud class, which is the business requirement."
         ),
-        "nonconformity_score": "s(x, k) = 1 - p_k(x), from the sigmoid-calibrated ensemble",
+        "nonconformity_score": "s(x, k) = 1 - p_k(x), from the calibrated ensemble",
+        "calibration_methods_compared": ["sigmoid", "isotonic"],
         "quantile_rule": "ceil((n_k + 1)(1 - alpha_k)) / n_k order statistic, per class, each class at its own alpha_k",
         "alpha_grid": {"fraud": list(ALPHA_FRAUD), "legitimate": list(ALPHA_LEGITIMATE)},
         "why_separate_alphas": ("A single shared alpha imposes the same error rate on both classes. Because 99.83% of transactions are legitimate, an alpha of 0.20 on that class alone routes about a fifth of all traffic to human review. The fraud alpha is the business promise; the legitimate alpha is the review-volume dial."),
@@ -348,7 +360,7 @@ def main() -> None:
     pd.set_option("display.width", 250)
     print("=== Coverage check: promised vs delivered ===")
     check = table[[
-        "model", "alpha_fraud", "alpha_legitimate",
+        "model", "calibration", "candidate", "alpha_fraud", "alpha_legitimate",
         "promised_min_coverage_fraud", "coverage_given_fraud",
         "promised_min_coverage_legitimate", "coverage_given_legitimate",
         "share_routed_to_review", "frauds_silently_approved", "false_alerts_per_100k",

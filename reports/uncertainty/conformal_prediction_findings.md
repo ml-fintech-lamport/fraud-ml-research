@@ -1,9 +1,19 @@
 # Prédiction conforme — quantification de l'incertitude avec garantie
 
-**Ce que cela remplace.** Le score de désaccord d'ensemble laisse **93,2 % des lignes à
-égalité** avec au moins une autre. Trier une file de revue humaine par ce score revient
-à trier au hasard, et sa valeur (5 × 10⁻⁵) n'a aucune unité interprétable — c'est
-pourquoi aucun seuil de revue n'a jamais pu être négocié avec l'équipe risque.
+> **Correction (18 décembre).** Une version antérieure de cette note affirmait que
+> « 93,2 % des lignes sont ex æquo » sur le score de désaccord. Ce chiffre venait d'un
+> arrondi à 8 décimales non documenté. **À pleine précision, seulement 3,2 % des lignes
+> du champion sont ex æquo, et sa file de revue n'est pas remplie au hasard.** L'analyse
+> corrigée est dans `conformal_review_routing_findings.md`; le reste de la présente note
+> n'est pas affecté, car il ne dépend pas de ce chiffre.
+
+**Ce que cela remplace.** Le score de désaccord d'ensemble ordonne la file, mais son
+ordre n'est pas signifiant : l'écart relatif médian entre deux valeurs consécutives
+distinctes vaut **5,5 × 10⁻⁷**, sur une grandeur dont la médiane est 9,4 × 10⁻⁵. Trier
+une file de revue là-dessus revient à trier sur la septième décimale significative. La
+valeur du score n'a de plus aucune unité interprétable — c'est pourquoi aucun seuil de
+revue n'a jamais pu être négocié avec l'équipe risque. (Pour Random Forest, en revanche,
+les égalités sont bien massives : 98,2 % à pleine précision.)
 
 **Ce que cela apporte.** Une garantie vérifiable : *« 95 % des fraudes réelles ne sont
 pas approuvées silencieusement »*, énoncée comme une propriété contrôlable et non comme
@@ -174,14 +184,70 @@ ce que le score de désaccord ne permettait pas de formuler.
 - **Les fraudes envoyées en revue sont comptées comme examinables, pas comme
   détectées.** Le taux de détection humain reste non mesuré.
 - Le holdout a déjà été consulté : ces chiffres restent diagnostiques.
+- Ces mesures portent sur le holdout de référence. Le routage effectif de la file de
+  revue est mesuré sur les hors-pli du champion dans
+  `conformal_review_routing_findings.md`, qui est le document à lire pour la décision
+  opérationnelle.
 
-## 10. Conséquence pour la calibration
+## 10. Sigmoid ou isotonic ? — vérifié
 
-Une fois le score de désaccord remplacé, la contrainte qui imposait sigmoid disparaît :
-isotonic détruisait la résolution de l'incertitude (155 valeurs distinctes), mais la
-prédiction conforme n'a pas besoin de valeurs distinctes — seulement d'un ordre. Or
-isotonic donne un meilleur ECE (1,99 × 10⁻⁴ contre 3,51 × 10⁻⁴ pour XGBoost).
+La contrainte qui imposait sigmoid était que l'isotonic écrase le score de désaccord en
+fonction en escalier (155 valeurs distinctes). **Cette objection tombe avec la prédiction
+conforme**, qui n'a pas besoin de valeurs distinctes. Restait à vérifier que l'isotonic
+tient la garantie à coût égal. Les deux ont été calibrés et évalués par le même
+protocole, sur le même holdout.
 
-**Prochaine vérification :** rejouer ce protocole conforme sur l'artefact isotonic. S'il
-tient la même garantie à charge de revue égale ou moindre, isotonic devient le choix de
-calibration du champion.
+| α_fraude | α_légit | Calibration | Couverture fraude | **Revue** | Manquées / 95 |
+|---:|---:|---|---:|---:|---:|
+| 0,05 | 0,0005 | sigmoid | 0,9684 | 17,83 % | 3 |
+| 0,05 | 0,0005 | **isotonic** | **0,9789** | 20,60 % | **2** |
+| 0,10 | 0,0005 | sigmoid | 0,8947 | 4,81 % | 10 |
+| 0,10 | 0,0005 | **isotonic** | 0,8842 | **3,45 %** | 11 |
+| 0,10 | 0,01 | sigmoid | 0,8947 | 3,83 % | 10 |
+| 0,10 | 0,01 | **isotonic** | 0,8842 | **2,50 %** | 11 |
+| 0,20 | 0,01 | sigmoid | 0,7789 | 0,97 % | 14 |
+| 0,20 | 0,01 | isotonic | 0,7789 | 0,95 % | 15 |
+
+**Les deux honorent la garantie, et aucun ne domine l'autre sur le routage.** Ils
+occupent deux points voisins de la même courbe de compromis :
+
+- à **α_fraude = 0,05**, l'isotonic couvre **mieux** (une fraude manquée de moins) pour
+  **2,8 points de revue en plus** ;
+- à **α_fraude = 0,10**, il demande **28 % de revue en moins** (3,45 % contre 4,81 %)
+  pour **une fraude manquée de plus** ;
+- à **α_fraude = 0,20**, les deux sont indiscernables.
+
+### Recommandation : passer à isotonic
+
+Le routage ne départage pas. La calibration, si :
+
+| | Brier | **ECE** |
+|---|---:|---:|
+| XGBoost + sigmoid | 5,632 × 10⁻⁴ | 3,510 × 10⁻⁴ |
+| **XGBoost + isotonic** | **5,157 × 10⁻⁴** | **1,991 × 10⁻⁴** |
+
+L'ECE de l'isotonic est **1,8 fois meilleur**. Cela compte ici concrètement : le backend
+consomme la **probabilité**, pas seulement la décision, et une probabilité mieux calibrée
+est une probabilité sur laquelle l'équipe risque peut raisonner.
+
+Donc : **isotonic**, parce qu'il calibre mieux, qu'il ne coûte rien de net sur le routage,
+et que le seul argument qui le bloquait a disparu.
+
+**Réserve honnête :** l'écart de couverture se joue à **une fraude sur 95**. Avec 113
+fraudes de calibration et 95 de vérification, aucun des écarts de ce tableau n'est
+statistiquement établi. La recommandation repose sur l'ECE, qui est mesuré sur 56 746
+lignes, pas sur les différences de routage.
+
+### Ce que cela implique en pratique
+
+L'artefact `models/fraud_xgboost_equal_budget_isotonic_calibrated.joblib` existe déjà.
+Le basculer demande de :
+
+1. réenregistrer la version isotonic sous l'alias `champion-candidate` ;
+2. **prévenir le MLOps et le backend** : les probabilités changent, donc tout seuil déjà
+   câblé doit être revu ;
+3. refaire le routage conforme de `conformal_review_routing_findings.md` sur l'isotonic.
+
+Ce basculement n'a **pas** été fait : il touche l'artefact servi et relève d'une décision
+d'équipe, pas d'une optimisation que j'applique seule. Le registre pointe toujours vers
+la version sigmoid.

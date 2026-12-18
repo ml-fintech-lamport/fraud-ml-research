@@ -1,0 +1,32 @@
+{
+  "created_at_utc": "2026-12-18T22:01:39.855365+00:00",
+  "purpose": "Out-of-fold predictions for the CHAMPION configuration, so the human review scenarios describe the model actually being deployed.",
+  "why": "reports/threshold_analysis/calibrated_oof_predictions.csv.gz uses the November configurations, not the equal-budget champion.",
+  "champion_params": {
+    "subsample": 0.85,
+    "reg_lambda": 10.0,
+    "n_estimators": 200,
+    "min_child_weight": 5,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.85
+  },
+  "protocol": {
+    "splitter": "RepeatedStratifiedKFold(5 x 3, random_state=42)",
+    "calibration": "CalibratedClassifierCV sigmoid, 3-fold inside each outer training fold",
+    "uncertainty": "clip(2 * population std of the 3 calibrated members, 0, 1)"
+  },
+  "rows": 680940,
+  "rows_per_repeat": {
+    "1": 226980,
+    "2": 226980,
+    "3": 226980
+  },
+  "share_of_rows_tied_with_another_per_repeat": [
+    0.03212617851793109,
+    0.031262666314212706,
+    0.03388404264692924
+  ],
+  "total_seconds": 230.2,
+  "output": "reports/uncertainty/champion_oof_predictions.csv.gz"
+}
