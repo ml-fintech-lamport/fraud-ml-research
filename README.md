@@ -135,9 +135,12 @@ inheriting the pickled value.
 
 ## Uncertainty with a coverage guarantee
 
-The ensemble-disagreement score leaves 93.2% of rows tied with another, so it cannot
-order a review queue. Mondrian - class-conditional - conformal prediction replaces it
-with a checkable promise:
+The ensemble-disagreement score does order a review queue, but not meaningfully: the
+median relative gap between consecutive distinct values is 5.5e-07. (An earlier claim
+that 93.2% of rows were tied came from an undocumented 8-decimal rounding; at full
+precision the champion has 3.2% ties. Random Forest, however, really is 98.2% tied, and
+fills 82% of a 10%-capacity queue arbitrarily.) Mondrian - class-conditional - conformal
+prediction replaces the score with a checkable promise:
 
 ```powershell
 python src/uncertainty/conformal_prediction.py
@@ -152,6 +155,16 @@ Delivered coverage matches the promise to the fourth decimal on the legitimate c
 The decisive finding is operational: to guarantee 95% fraud coverage XGBoost routes
 17.8% of traffic to review, Random Forest 99.8%. See
 `reports/uncertainty/conformal_prediction_findings.md`.
+
+Routing the review queue by the conformal rule instead of the disagreement score:
+
+```powershell
+python src/uncertainty/generate_champion_oof.py      # champion out-of-fold predictions (~4 min)
+python src/uncertainty/conformal_review_routing.py
+```
+
+At the same review capacity and the same fraud capture, conformal routing costs about
+**50x fewer automatic false alerts** than the threshold rule.
 
 ## Projections: PCA, t-SNE and UMAP
 
@@ -180,9 +193,21 @@ that V1-V28 are *already* principal components, are in
 python -m pytest tests -q
 ```
 
-`tests/test_service_contract.py` covers the response contract and, in particular, that
-every contract violation returns 422 rather than 5xx - a 5xx would make Spring retry a
-request that can never succeed.
+Two suites, 26 tests.
+
+`tests/test_service_contract.py` (9) locks the behaviour the Spring risk service depends
+on - above all that a contract violation returns 422 and never 5xx, because a 5xx would
+make Spring retry a request that can never succeed.
+
+`tests/test_ml_methods.py` (17) targets the claims the reports rest on rather than
+incidental implementation: that the Mondrian conformal guarantee actually holds on
+exchangeable data, that the routing accounting cannot lose or double-count a fraud, that
+Holm adjustment is monotone and never optimistic, that each resampling strategy changes
+the training fold the way its name promises, and that a figure's window never clips the
+rows the figure is about.
+
+Both suites were mutation-checked: breaking the conformal quantile's finite-sample `+1`,
+or letting an auto-decision override a review, makes them fail.
 
 ## Data-science analysis and MLflow
 
@@ -252,7 +277,8 @@ This artifact is a candidate for integration, not a statistically promoted produ
 - `V1`–`V28` are anonymized components and cannot be recreated from ordinary transaction fields. For the demo, agree on a dataset-row simulator or select a compatible feature source.
 - `Time` is excluded from v1 and should be reconsidered if a temporal split or production feature definition is adopted.
 - PR-AUC / Average Precision is the main ranking measure for this highly imbalanced dataset. Accuracy alone is misleading.
-- The current uncertainty analysis uses model disagreement as a proxy; it is not a probability of error. Its values are heavily tied, so review-queue ordering by this score is partly arbitrary; conformal prediction is the recommended replacement.
+- The uncertainty analysis uses model disagreement as a proxy; it is not a probability of error. Its ordering is near-degenerate (median relative gap 5.5e-07 for the champion; 98.2% literal ties for Random Forest), so conformal prediction replaces it - see `reports/uncertainty/`.
+- The scenarios in `reports/threshold_analysis/` were computed with the November configurations, not the equal-budget champion. The conformal routing analysis regenerates champion out-of-fold predictions; the older threshold scenarios have not been regenerated.
 - The champion is chosen by a documented tie-break rule, not by statistical superiority: Random Forest and XGBoost remain indistinguishable on PR-AUC. The defensible claim is that XGBoost is at least equal on the primary metric and better on every secondary criterion.
 - Resampling is not used in v1. That decision is now measured rather than assumed; see `reports/benchmarks/imbalance_strategies/`.
 - The holdout-based calibration analyses are diagnostic, not independent final evidence.
