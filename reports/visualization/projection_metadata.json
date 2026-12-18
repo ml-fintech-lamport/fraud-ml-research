@@ -1,0 +1,79 @@
+{
+  "created_at_utc": "2026-12-18T20:35:13.706117+00:00",
+  "purpose": "Task 7 - dimensionality reduction showing class separation, clusters, outliers and model behaviour",
+  "sample": {
+    "rows": 20378,
+    "frauds": 378,
+    "legitimate": 20000,
+    "legitimate_sampling": "random 20000 of the training partition",
+    "ratio_in_figure": "about 1 fraud per 50 legitimate rows",
+    "real_prevalence": "1 fraud per about 580 transactions",
+    "warning": "Visual density is NOT prevalence. No rate may be read off these figures."
+  },
+  "error_colouring": {
+    "source": "reports/threshold_analysis/calibrated_oof_predictions.csv.gz",
+    "model": "xgboost",
+    "aggregation": "mean probability over the three repeats",
+    "threshold": 0.5,
+    "why_out_of_fold": "Each point is coloured by how the model treated it while that point was outside its training fold, so the figure shows generalisation rather than memorisation.",
+    "counts": {
+      "true_negative": 19988,
+      "fraud_caught": 309,
+      "fraud_missed": 69,
+      "false_alert": 12
+    }
+  },
+  "methods": {
+    "pca": {
+      "n_components": 2,
+      "explained_variance_ratio": [
+        0.1694668483291226,
+        0.05925984232333858
+      ],
+      "explained_variance_total": 0.22872669065246118,
+      "seconds": 0.0
+    },
+    "tsne": {
+      "perplexity": 30,
+      "init": "pca",
+      "max_iter": 1000,
+      "seconds": 248.2
+    },
+    "umap": {
+      "n_neighbors": 15,
+      "min_dist": 0.1,
+      "metric": "euclidean",
+      "seconds": 139.4
+    }
+  },
+  "palette": {
+    "validated_with": "scripts/validate_palette.js \"#257de0,#f47230,#00b894\" --mode light --pairs all (no FAIL)",
+    "fraud_caught": "#257de0",
+    "fraud_missed": "#f47230",
+    "false_alert": "#00b894",
+    "true_negative": "#c9c9c9",
+    "sequential_ramp": [
+      "#cce3fd",
+      "#9dc8f7",
+      "#6aabf1",
+      "#338ced",
+      "#2370cd",
+      "#1757ac",
+      "#0e3d7e"
+    ],
+    "note": "The React dashboard should reuse these values so the web view and the report read as one system."
+  },
+  "caveats": [
+    "V1-V28 are already principal components of the original undisclosed features, so PCA here is a PCA of a PCA: it finds maximum-variance directions inside an already rotated space, not a reduction of raw financial data.",
+    "In t-SNE, distances between clusters and the apparent size of clusters carry no meaning; only local neighbourhoods do. The same holds more weakly for UMAP.",
+    "t-SNE has no out-of-sample extension, so new transactions cannot be placed on that panel without recomputing it. PCA and UMAP can transform new points.",
+    "Both t-SNE and UMAP are stochastic; the random seed is fixed, but a different seed gives a different-looking map of the same structure.",
+    "Separation visible in two dimensions understates what a model exploits in 29; weak visual separation is not evidence that a model cannot classify."
+  ],
+  "outputs": [
+    "reports/visualization/projection_class_separation.png",
+    "reports/visualization/projection_model_errors.png",
+    "reports/visualization/projection_risk_score.png",
+    "reports/visualization/projection_coordinates.csv.gz"
+  ]
+}

@@ -1,0 +1,28 @@
+pandas==3.1.1
+scikit-learn==1.9.1
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+seaborn==0.13.2
+ipykernel==7.4.0
+jupyter
+notebook
+xgboost==3.4.1
+mlflow==3.18.0
+
+# Class-imbalance strategy comparison (src/benchmarking/compare_imbalance_strategies.py).
+# Resamplers are applied inside the training fold only; see that script's docstring.
+imbalanced-learn==0.14.2
+
+# Dimensionality-reduction projections (src/visualization/project_feature_space.py).
+# umap-learn pulls in numba and llvmlite; PCA and t-SNE come from scikit-learn.
+umap-learn==0.6.1
+
+fastapi
+uvicorn[standard]
+prometheus-client==0.26.0
+joblib
+
+# Service contract tests (tests/). httpx backs fastapi.testclient.
+pytest==9.2.0
+httpx==0.28.1

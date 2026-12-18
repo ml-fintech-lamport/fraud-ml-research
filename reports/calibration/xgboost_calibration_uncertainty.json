@@ -1,0 +1,57 @@
+{
+  "created_at_utc": "2026-11-23T01:28:53.090953+00:00",
+  "model": "Tuned XGBoost + sigmoid CalibratedClassifierCV (3-fold ensemble)",
+  "base_model_params": {
+    "n_estimators": 250,
+    "learning_rate": 0.1,
+    "max_depth": 3,
+    "min_child_weight": 10,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_lambda": 5.0,
+    "scale_pos_weight": 599.4761904761905
+  },
+  "training": {
+    "rows": 226980,
+    "frauds": 378,
+    "calibration_method": "sigmoid",
+    "cv_folds": 3,
+    "fit_seconds": 15.232059200003278
+  },
+  "reference_holdout": {
+    "rows": 56746,
+    "frauds": 95,
+    "note": "Not used to fit or calibrate; previously inspected for earlier baselines, diagnostic only."
+  },
+  "probability_definition": "Mean calibrated probability from three calibrated fold models.",
+  "uncertainty_definition": "2 times population standard deviation across three calibrated fold-model probabilities, clipped to [0,1]; disagreement proxy, not error probability. Empirical values were tied for many cases; the holdout percentile cutoffs are illustrative only and must not be used as production thresholds.",
+  "reference_holdout_uncertainty_mean": 0.0003568201434042417,
+  "reference_holdout_uncertainty_p90": 9.792589956015413e-05,
+  "model_artifact": "models/fraud_xgb_sigmoid_calibrated.joblib",
+  "limitations": [
+    "Provisional candidate pending statistical review.",
+    "Holdout is diagnostic and is not an untouched final test.",
+    "Uncertainty review thresholds are not selected.",
+    "Rare-event reliability analysis uses fixed probability bins because quantile bins collapsed under many tied low probabilities."
+  ],
+  "metrics": {
+    "holdout_fraud_prevalence": 0.0016741268107003137,
+    "average_precision": 0.8132200251019442,
+    "roc_auc": 0.9708977125874119,
+    "brier_score_calibrated": 0.0005393221398045735,
+    "ece_fixed_rare_event_bins": 0.00019064105905341788,
+    "calibration_nonempty_bin_count": 9,
+    "precision_at_probability_0_5": 0.8488372093023255,
+    "recall_at_probability_0_5": 0.7684210526315789,
+    "f1_at_probability_0_5": 0.8066298342541437,
+    "mcc_at_probability_0_5": 0.8073235538591877,
+    "uncertainty_mean": 0.0003568201434042417,
+    "uncertainty_p50": 9.657894005367703e-05,
+    "uncertainty_p90": 9.792589956015413e-05,
+    "uncertainty_p99": 0.00026066904390904116,
+    "uncertainty_unique_values_rounded_8dp": 4805
+  },
+  "review_coverage_csv": "reports/calibration/xgboost_review_coverage.csv",
+  "reliability_bins_csv": "reports/calibration/xgboost_reliability_bins.csv",
+  "reliability_plot": "reports/calibration/xgboost_reliability.png"
+}

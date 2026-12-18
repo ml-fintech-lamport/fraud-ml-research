@@ -1,0 +1,261 @@
+# FinTech Fraud ML
+
+Machine-learning component for the FinTech fraud-risk platform. It compares the five required classifiers on the ULB credit-card dataset, tracks repeat/fold-level results for statistical analysis, and provides a FastAPI inference candidate for integration with the Spring risk-management service.
+
+## Current status
+
+- Dataset, target and proposed API features: `docs/dataset-and-feature-decisions.md`.
+- Required benchmark: Logistic Regression, Random Forest, XGBoost, Linear SVM and MLP. All candidates use the same repeated stratified folds.
+- Benchmark artifacts: `reports/benchmarks/final/`.
+- Preliminary tuning and calibration artifacts: `reports/benchmarks/final/` and `reports/calibration/`. They are diagnostic.
+- Generalisation evidence (does the model predict or memorise?): `reports/validation/`.
+- Class-imbalance strategy comparison: `reports/benchmarks/imbalance_strategies/`.
+- Inference latency: `reports/evaluation/inference_latency.json`.
+- Uncertainty with a coverage guarantee (Mondrian conformal prediction): `reports/uncertainty/`.
+- PCA / t-SNE / UMAP projections and the measurement explaining the model's errors: `reports/visualization/`.
+- **Champion candidate: calibrated XGBoost**, selected by the documented tie-break rule in
+  `reports/model_selection/champion_decision.md`. Random Forest is retained as challenger.
+  No production alias and no business threshold are assigned; the independent final
+  evaluation in `reports/evaluation/final_independent_evaluation_protocol.md` still applies.
+- Scope conformity and open defects: `reports/audit/conformity_and_gaps.md`.
+- Statistical testing and MLflow tracking/registry are coordinated with the data scientist; shared MLflow hosting is coordinated with DevOps.
+
+## Layout
+
+```text
+datasets/                 local dataset (not committed)
+docs/                     data and feature decisions; API notes
+contracts/ml/             versioned JSON request/response schemas
+examples/                 example request for backend integration
+models/                   local calibrated artifacts (not committed)
+notebooks/                data exploration
+reports/benchmarks/final/ repeat/fold benchmark, tuning and validation
+reports/benchmarks/imbalance_strategies/  resampling vs class weighting
+reports/benchmarks/equal_budget_tuning/   finalists tuned at an identical budget
+reports/validation/       generalisation, grouped and temporal protocols
+reports/uncertainty/      conformal prediction: coverage guarantees and routing
+reports/visualization/    PCA/t-SNE/UMAP projections and dashboard coordinates
+reports/audit/            scope conformity and open defects
+reports/calibration/      calibration and uncertainty diagnostics
+reports/handoffs/         MLflow and data-science handoff
+reports/archive/          retained working materials, outside the final workflow
+src/benchmarking/         reproducible benchmark/tuning scripts
+src/validation/           generalisation / memorisation protocols
+src/evaluation/           inference-latency measurement
+src/uncertainty/          Mondrian conformal prediction
+src/visualization/        dimensionality-reduction projections
+src/data/                 deterministic simulator holdout preparation
+src/statistics/           dependence-corrected benchmark analysis and MLflow logging
+src/calibration/          calibration and uncertainty scripts
+src/service/              FastAPI inference service
+src/training/             baseline training script
+```
+
+## Setup
+
+Use Python 3.14, create the local environment and install pinned dependencies:
+
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Place the dataset at `datasets/creditcard.csv`. The raw file is excluded from Git because of its size. Do not commit `.venv` or local model artifacts.
+
+## Reproduce the five-model benchmark
+
+From the repository root:
+
+```powershell
+python src/benchmarking/benchmark_models.py
+```
+
+The script removes exact duplicate rows in memory, uses `Class` as target and `V1`–`V28` plus `Amount` as features, reserves the fixed stratified 20% reference partition, and evaluates all five models on the same 5-fold × 3-repeat stratified CV splits in the remaining training partition. XGBoost class weighting is calculated inside each training fold. The script writes per-fold/per-metric rows, a mean/std/median summary and protocol metadata to `reports/benchmarks/final/`.
+
+The reference partition has previously been inspected for a diagnostic baseline, so it is not an untouched final test set. Do not describe those diagnostics as an independent final evaluation. Threshold 0.5 (or zero decision margin for Linear SVM) is descriptive only; the business decision and human-review policy belong to the risk service and must be selected using validation data.
+
+## Prepare the dataset-row simulator sample
+
+Run `python src/data/prepare_simulator_holdout.py` to create a local labeled simulator CSV under `datasets/splits/` and regenerate `examples/predict_request.v1.json`. The CSV retains `Class` for offline evaluation; the JSON request omits it. This is the previously inspected diagnostic holdout, suitable for integration but not an independent final evaluation set.
+
+Other scripts in `src/benchmarking/` perform preliminary tuning/validation. Run the benchmark first; compare tuned candidates under a common protocol before selecting a champion. Do not infer statistical significance from fold averages alone.
+
+## Generalisation checks, imbalance strategies and latency
+
+Fraud is 0.17% of this dataset, so repeated CV alone cannot show whether a model
+generalises or merely recognises frauds it has already seen. Run the four-protocol
+check:
+
+```powershell
+python src/validation/generalization_protocol.py
+```
+
+It compares random CV against group-aware CV (near-duplicate fraud bursts kept inside
+one fold), a temporal split (train on the past, score the future) and a permuted-label
+negative control, and writes `reports/validation/`. Findings and their limits are in
+`reports/validation/generalization_and_memorization.md`.
+
+Compare class-imbalance strategies - none, class weighting, under-sampling, SMOTE and
+the SMOTEENN/SMOTETomek hybrids:
+
+```powershell
+python src/benchmarking/compare_imbalance_strategies.py --with-leaky-demo
+python src/benchmarking/compare_imbalance_strategies.py --skip-hybrids   # much faster
+```
+
+Every resampler runs inside the training fold only; validation folds keep the real
+prevalence, and the metadata asserts that with a leakage self-check. `--with-leaky-demo`
+additionally resamples before the split on purpose, to quantify how much that common
+mistake inflates the score. The hybrids dominate the runtime (about four minutes per
+fold); `--skip-hybrids` drops them.
+
+Tune both finalists under one identical budget, then revalidate them on the shared
+repeated protocol:
+
+```powershell
+python src/benchmarking/tune_finalists_equal_budget.py
+```
+
+This supersedes the earlier unequal searches (XGBoost over 6 configurations, Random
+Forest over 4 in `reports/archive/`).
+
+Measure per-request inference latency, which task 2 of the brief requires:
+
+```powershell
+python src/evaluation/measure_inference_latency.py
+```
+
+It reports single-row latency with and without the uncertainty computation, under both
+the artefact's pickled `n_jobs` and `n_jobs=1`. The difference is large for Random
+Forest: on a one-row request a tree ensemble with `n_jobs=4` spends most of its time
+dispatching threads. The service therefore sets threads explicitly rather than
+inheriting the pickled value.
+
+## Uncertainty with a coverage guarantee
+
+The ensemble-disagreement score leaves 93.2% of rows tied with another, so it cannot
+order a review queue. Mondrian - class-conditional - conformal prediction replaces it
+with a checkable promise:
+
+```powershell
+python src/uncertainty/conformal_prediction.py
+```
+
+Class conditioning is the point. A marginal guarantee is worthless at 0.17% prevalence:
+a predictor that misses *every* fraud still delivers 99.83% marginal coverage. Each
+class gets its own alpha, because they do different jobs - the fraud alpha is the
+business promise, the legitimate alpha sets the review volume.
+
+Delivered coverage matches the promise to the fourth decimal on the legitimate class.
+The decisive finding is operational: to guarantee 95% fraud coverage XGBoost routes
+17.8% of traffic to review, Random Forest 99.8%. See
+`reports/uncertainty/conformal_prediction_findings.md`.
+
+## Projections: PCA, t-SNE and UMAP
+
+```powershell
+python src/visualization/project_feature_space.py              # reuses cached coordinates
+python src/visualization/project_feature_space.py --recompute  # redoes t-SNE and UMAP (~7 min)
+```
+
+Points are coloured by **out-of-fold** outcome, so the figures show generalisation
+rather than training memory. `projection_coordinates.csv.gz` is the file the React
+dashboard consumes - one row per transaction, with all three projections and the
+outcome label, so the frontend computes nothing.
+
+The projections turn out to explain the errors. Measured against the full 283,726-row
+dataset, caught frauds sit in neighbourhoods that are 83.9% fraudulent; missed frauds in
+neighbourhoods that are 5.6% fraudulent, and 68% of them have no fraud at all among their
+20 nearest neighbours. The model classifies by neighbourhood and errs exactly where a
+point's neighbourhood contradicts its label - which means the isolated frauds are a limit
+of the feature representation, not of tuning. Details and caveats, including the fact
+that V1-V28 are *already* principal components, are in
+`reports/visualization/dimensionality_reduction_findings.md`.
+
+## Tests
+
+```powershell
+python -m pytest tests -q
+```
+
+`tests/test_service_contract.py` covers the response contract and, in particular, that
+every contract violation returns 422 rather than 5xx - a 5xx would make Spring retry a
+request that can never succeed.
+
+## Data-science analysis and MLflow
+
+Run the dependence-corrected pairwise analysis:
+
+```powershell
+python src/statistics/analyze_benchmark.py
+```
+
+It writes the statistical report and pairwise CSV under `reports/statistics/`. To log the five benchmark candidates, their fold histories, metadata and analysis artifacts to MLflow, run:
+
+```powershell
+python src/statistics/log_benchmark_to_mlflow.py
+```
+
+The logging script uses local SQLite by default (`mlflow.db`) or the `MLFLOW_TRACKING_URI` environment variable when configured. It records candidates and evidence but does not register or promote a champion. Do not register a production champion until the team agrees on acceptance criteria and has suitable independent evaluation data.
+
+For the recall / false-alert / review-capacity sensitivity study on calibrated RF and XGBoost candidates, run:
+
+```powershell
+python src/statistics/analyze_threshold_tradeoffs.py
+python src/statistics/log_threshold_sensitivity_mlflow.py
+```
+
+The first command performs calibrated 5-fold × 3-repeat sensitivity analysis and took about 15 minutes in the current environment. It writes out-of-fold scores and a threshold grid to `reports/threshold_analysis/`. The second adds two exploratory runs to the local MLflow experiment. Neither command selects or promotes a production threshold or model.
+
+To log the two calibrated artifacts as versioned, non-promoted candidates in the local Model Registry, run:
+
+```powershell
+python src/statistics/register_candidate_models.py
+```
+
+The command creates or reuses candidate versions with input signatures. It assigns no production alias or stage. The local SQLite registry is for this project environment; DevOps must configure the shared tracking/registry service for team use.
+
+### Requested rank-test supplement and threshold policy trade-offs
+
+The repeated-CV benchmark also reports Friedman omnibus tests and paired Wilcoxon post-hoc comparisons with Holm correction. Run `python src/statistics/analyze_friedman_wilcoxon.py`, then log the report and CSV artifacts with `python src/statistics/log_friedman_wilcoxon_to_mlflow.py`. The rank-test p-values are marked nominal because folds from repeated CV overlap on this single dataset; the Nadeau–Bengio corrected paired t-test remains alongside them and is not overwritten.
+
+Build the threshold/review trade-off report from the existing repeated-CV calibrated predictions with `python src/statistics/build_threshold_tradeoff_table.py`, then log it using `python src/statistics/log_threshold_tradeoffs_to_mlflow.py`. Outputs are under `reports/threshold_analysis/`. The 90%, 95% and 99% capture targets are illustrative scenario markers only. No production threshold, review capacity or champion is selected.
+
+### Candidate decision and final evaluation preparation
+
+The current evidence and provisional RF/XGBoost shortlist are in `reports/model_selection/candidate_selection_decision_brief.md`; the independent final-test protocol is in `reports/evaluation/final_independent_evaluation_protocol.md`. These reports do not select a production model or threshold. Log the evidence in local MLflow with `python src/statistics/log_candidate_selection_to_mlflow.py`.
+
+## Inference service
+
+The FastAPI service exposes `/predict`, `/health`, `/ready` and `/metrics`. See `docs/inference-service.md` and `contracts/ml/` for payload details. Start a local candidate with:
+
+```powershell
+$env:ML_MODEL_PATH = "models/fraud_xgb_sigmoid_calibrated.joblib"
+$env:ML_MODEL_VERSION = "xgboost-calibrated-candidate"
+$env:ML_PREDICTION_THRESHOLD = "0.5"
+$env:ML_INFERENCE_THREADS = "1"
+uvicorn src.service.app:app --host 127.0.0.1 --port 8000
+```
+
+`ML_INFERENCE_THREADS` defaults to 1 and should stay there while one request scores one
+transaction; raise it only if the service is changed to score batches. The default model
+is the calibrated XGBoost champion candidate from
+`reports/model_selection/champion_decision.md`.
+
+This artifact is a candidate for integration, not a statistically promoted production model. The service returns the model prediction/probability/uncertainty/version; the Spring risk service applies `APPROVE`, `BLOCK` or `REVIEW` policy.
+
+## Data and model limits
+
+- `Class` is the label and must never be sent to `/predict`.
+- `V1`–`V28` are anonymized components and cannot be recreated from ordinary transaction fields. For the demo, agree on a dataset-row simulator or select a compatible feature source.
+- `Time` is excluded from v1 and should be reconsidered if a temporal split or production feature definition is adopted.
+- PR-AUC / Average Precision is the main ranking measure for this highly imbalanced dataset. Accuracy alone is misleading.
+- The current uncertainty analysis uses model disagreement as a proxy; it is not a probability of error. Its values are heavily tied, so review-queue ordering by this score is partly arbitrary; conformal prediction is the recommended replacement.
+- The champion is chosen by a documented tie-break rule, not by statistical superiority: Random Forest and XGBoost remain indistinguishable on PR-AUC. The defensible claim is that XGBoost is at least equal on the primary metric and better on every secondary criterion.
+- Resampling is not used in v1. That decision is now measured rather than assumed; see `reports/benchmarks/imbalance_strategies/`.
+- The holdout-based calibration analyses are diagnostic, not independent final evidence.
+- Backend integration contract and the dataset-feature-source decision are documented in `reports/handoffs/backend_inference_contract.md`.
+- DevOps shared MLflow setup handoff: `reports/handoffs/devops_mlflow_shared_tracking_handoff.md`.
+- MLOps model deployment/integration handoff: `reports/handoffs/mlops_model_deployment_handoff.md`.

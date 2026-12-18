@@ -1,0 +1,8 @@
+{
+  "transaction_id": "ulb-holdout-086249",
+  "prediction": 0,
+  "probability": 0.00021872060130111526,
+  "uncertainty": 9.657943498361113e-05,
+  "model_version": "xgboost-calibrated-candidate",
+  "inference_ms": 148
+}

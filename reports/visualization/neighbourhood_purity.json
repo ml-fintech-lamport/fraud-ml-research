@@ -1,0 +1,30 @@
+{
+  "fraud_caught": {
+    "n": 309,
+    "mean_fraud_neighbours": 0.83915857605178,
+    "share_fully_isolated": 0.006472491909385114
+  },
+  "fraud_missed": {
+    "n": 69,
+    "mean_fraud_neighbours": 0.05579710144927536,
+    "share_fully_isolated": 0.6811594202898551
+  },
+  "false_alert": {
+    "n": 12,
+    "mean_fraud_neighbours": 0.5333333333333333,
+    "share_fully_isolated": 0.08333333333333333
+  },
+  "true_negative": {
+    "n": 19988,
+    "mean_fraud_neighbours": 0.00026265759455673405,
+    "share_fully_isolated": 0.9961977186311787
+  },
+  "baseline_prevalence": 0.001667101358352777,
+  "k": 20,
+  "mann_whitney": {
+    "U": 21003.0,
+    "p_value": 1.5887775965009984e-37,
+    "alternative": "caught > missed"
+  },
+  "note": "Neighbourhoods are measured against the full 283,726-row deduplicated dataset, not the visualisation subsample, so these percentages are absolute and comparable to the 0.173% base rate."
+}

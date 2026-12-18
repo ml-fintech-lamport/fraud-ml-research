@@ -1,0 +1,28 @@
+{
+  "created_at_utc": "2026-11-23T01:26:01.505057+00:00",
+  "dataset": "creditcard.csv; exact duplicates removed in modeling copy",
+  "reference_holdout_used": false,
+  "tuning_partition": {
+    "fraction_of_training_partition": 0.3,
+    "rows": 68094,
+    "frauds": 113,
+    "seed": 2027
+  },
+  "cv": "3-fold StratifiedKFold, shuffle=True, random_state=2027",
+  "objective": "average_precision",
+  "scale_pos_weight": 601.6017699115044,
+  "n_iter": 6,
+  "best_params": {
+    "subsample": 0.85,
+    "reg_lambda": 5.0,
+    "n_estimators": 250,
+    "min_child_weight": 10,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.85
+  },
+  "best_mean_cv_pr_auc": 0.8878123423388441,
+  "search_seconds": 54.3419577999739,
+  "results_csv": "reports/benchmarks/final/xgboost_tuning_results.csv",
+  "caveat": "Preliminary tuning on a subset; validate on shared full training CV before model selection."
+}

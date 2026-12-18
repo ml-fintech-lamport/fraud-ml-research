@@ -1,0 +1,15 @@
+{
+  "created_at_utc": "2026-11-22T23:49:01.059008+00:00",
+  "dataset": "creditcard.csv, exact duplicate rows removed in modeling copy",
+  "reference_test_used": false,
+  "cv": "StratifiedKFold, 3 folds x 1 repeat, random_state=42; shared folds",
+  "threshold_metrics": "fixed threshold 0.5 for descriptive reporting only; not tuned",
+  "probabilities": "uncalibrated estimator probabilities",
+  "limitations": [
+    "No statistical significance tests were performed.",
+    "Brier scores are uncalibrated and descriptive.",
+    "The fixed reference holdout was not evaluated."
+  ],
+  "detail_csv": "reports/archive/exploratory_benchmarks/preliminary_runs/tuned_finalists_cv_long.csv",
+  "summary_csv": "reports/archive/exploratory_benchmarks/preliminary_runs/tuned_finalists_cv_summary.csv"
+}

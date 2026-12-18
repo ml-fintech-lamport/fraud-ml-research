@@ -1,0 +1,39 @@
+{
+  "created_at_utc": "2026-11-22T23:42:03.509134+00:00",
+  "dataset": "creditcard.csv, exact duplicate rows removed in modeling copy",
+  "reference_test_used": false,
+  "tuning_data": {
+    "portion_of_training_partition": 0.3,
+    "rows": 68094,
+    "frauds": 113,
+    "seed": 2027
+  },
+  "cv": "3-fold StratifiedKFold, shuffle=True, random_state=2027",
+  "objective": "average_precision (PR-AUC)",
+  "search": "RandomizedSearchCV, 4 parameter configurations per finalist",
+  "models": {
+    "random_forest": {
+      "best_params": {
+        "n_estimators": 80,
+        "min_samples_leaf": 3,
+        "max_samples": 0.35,
+        "max_features": 0.7,
+        "max_depth": 16
+      },
+      "best_mean_cv_pr_auc": 0.8370979032420816,
+      "search_seconds": 72.35786829999415
+    },
+    "hist_gradient_boosting": {
+      "best_params": {
+        "max_leaf_nodes": 15,
+        "max_iter": 100,
+        "learning_rate": 0.1,
+        "l2_regularization": 1.0
+      },
+      "best_mean_cv_pr_auc": 0.6848411349009608,
+      "search_seconds": 98.73819050000748
+    }
+  },
+  "caveat": "Preliminary tuning on a stratified subset; validate finalists with the agreed repeated-CV protocol before selecting a champion.",
+  "results_csv": "reports/archive/exploratory_benchmarks/preliminary_runs/tuning_search_results.csv"
+}

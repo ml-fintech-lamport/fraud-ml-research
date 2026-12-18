@@ -1,0 +1,78 @@
+{
+  "created_at_utc": "2026-12-18T19:20:22.363557+00:00",
+  "dataset": "creditcard.csv; exact duplicate rows removed in the modelling copy",
+  "evaluation_data": "80% reference training partition only; reference test partition untouched",
+  "features": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "target": "Class",
+  "cv": {
+    "splitter": "StratifiedKFold",
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  },
+  "strategies": [
+    "none",
+    "class_weight",
+    "under_0.10",
+    "under_1.00",
+    "smote_0.10",
+    "smote_1.00",
+    "smoteenn",
+    "smotetomek",
+    "LEAKY_smote_before_split"
+  ],
+  "resampling_location": "StandardScaler and the resampler are both fitted on the training fold only, inside the fold loop; the validation fold is scaled by that same scaler and is never resampled, so it keeps the real fraud prevalence. Scaling precedes resampling so that SMOTE's Euclidean neighbour search is not dominated by Amount.",
+  "leakage_self_check": {
+    "rule": "within each fold, all correctly-resampled strategies must report an identical validation_prevalence",
+    "passed": true,
+    "validation_prevalence_by_fold": {
+      "0": 0.001652,
+      "1": 0.001652,
+      "2": 0.001674,
+      "3": 0.001674,
+      "4": 0.001674
+    }
+  },
+  "primary_metric": "pr_auc_average_precision",
+  "calibration_note": "probability_inflation_x is mean predicted probability divided by the real validation prevalence. 1.0 is correct. Resampling and class weighting both raise it, because they change the base rate the model is fitted to.",
+  "limitations": [
+    "Single 5-fold run, not the 5x3 repeated protocol; treat small PR-AUC gaps as noise.",
+    "Model configurations are the benchmark defaults; a strategy and a hyperparameter set interact, so the ranking could change after retuning.",
+    "SMOTE interpolates between minority neighbours. In this dataset the median distance from a fraud to its nearest fraud is larger than between legitimate rows, so interpolation can place synthetic frauds where no real fraud lives.",
+    "The LEAKY variant is a contrast, not a result; its validation folds contain synthetic rows derived from their own training rows."
+  ],
+  "outputs": [
+    "reports/benchmarks/imbalance_strategies/imbalance_strategy_folds.csv",
+    "reports/benchmarks/imbalance_strategies/imbalance_strategy_summary.csv"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "tracking_uri_local": "sqlite:///C:/Users/Usuario/Desktop/FinTech-ML-Claude/mlflow.db",
+  "experiment": "FinTech-Fraud-Classification",
+  "registered": [
+    {
+      "role": "champion",
+      "registered_name": "FinTech-Fraud-Xgboost-Candidate",
+      "version": 2,
+      "alias": "champion-candidate",
+      "run_id": "5278043c354a498eb77fedf3dcd147a3",
+      "model_uri": "models:/FinTech-Fraud-Xgboost-Candidate@champion-candidate",
+      "source_artifact": "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib",
+      "metrics": {
+        "average_precision": 0.791295802076322,
+        "roc_auc": 0.9736018038423626,
+        "brier_score": 0.000563198081761552,
+        "ece": 0.0003510360214432677,
+        "probability_inflation_x": 0.9205662260008446,
+        "precision_at_0_5": 0.8314606741573034,
+        "recall_at_0_5": 0.7789473684210526,
+        "f1_at_0_5": 0.8043478260869565,
+        "mcc_at_0_5": 0.804459651468802,
+        "uncertainty_distinct_values": 6343.0,
+        "uncertainty_share_tied": 0.9325,
+        "fit_seconds": 17.9
+      }
+    },
+    {
+      "role": "challenger",
+      "registered_name": "FinTech-Fraud-Random-Forest-Candidate",
+      "version": 2,
+      "alias": "challenger",
+      "run_id": "7ed25033238745879998a155657579e3",
+      "model_uri": "models:/FinTech-Fraud-Random-Forest-Candidate@challenger",
+      "source_artifact": "fraud_random_forest_equal_budget_sigmoid_calibrated.joblib",
+      "metrics": {
+        "average_precision": 0.8070736739914625,
+        "roc_auc": 0.949224011468186,
+        "brier_score": 0.0005272961910527655,
+        "ece": 0.00021911863447517091,
+        "probability_inflation_x": 0.9092191206804761,
+        "precision_at_0_5": 0.9558823529411765,
+        "recall_at_0_5": 0.6842105263157895,
+        "f1_at_0_5": 0.7975460122699386,
+        "mcc_at_0_5": 0.8084627509228285,
+        "uncertainty_distinct_values": 2132.0,
+        "uncertainty_share_tied": 0.9715,
+        "fit_seconds": 147.8
+      }
+    }
+  ],
+  "alias_meaning": {
+    "champion-candidate": "the model the benchmark selected; use it for integration and load testing",
+    "challenger": "retained runner-up, kept for comparison"
+  },
+  "not_approved_for_production": "The independent final evaluation in reports/evaluation/final_independent_evaluation_protocol.md has not been run, and no business threshold has been agreed with the risk team.",
+  "feature_contract": {
+    "inputs": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "Amount"
+    ],
+    "order_matters": true,
+    "time_excluded": true
+  }
+}

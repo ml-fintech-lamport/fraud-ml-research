@@ -1,0 +1,69 @@
+{
+  "created_at_utc": "2026-12-18T19:01:21.969909+00:00",
+  "purpose": "replace the unequal RF (4 configurations) and XGBoost (6 configurations) searches with one equal-budget, versioned run",
+  "dataset": "creditcard.csv; exact duplicate rows removed in the modelling copy",
+  "reference_test_partition_used": false,
+  "equal_budget": {
+    "configurations_per_model": 12,
+    "cv": "StratifiedKFold(3, shuffle=True, random_state=2027)",
+    "objective": "average_precision",
+    "tuning_subsample_fraction_of_training_partition": 0.3,
+    "tuning_rows": 68094,
+    "tuning_frauds": 113,
+    "identical_for_both_models": true
+  },
+  "revalidation": {
+    "splitter": "RepeatedStratifiedKFold",
+    "n_splits": 5,
+    "n_repeats": 3,
+    "random_state": 42,
+    "folds_shared_across_models": true
+  },
+  "results": {
+    "random_forest": {
+      "best_params": {
+        "n_estimators": 120,
+        "min_samples_leaf": 2,
+        "max_samples": 0.75,
+        "max_features": 0.3,
+        "max_depth": 14
+      },
+      "best_mean_cv_pr_auc": 0.8703204520273803,
+      "search_seconds": 313.8,
+      "configurations_evaluated": 12
+    },
+    "xgboost": {
+      "best_params": {
+        "subsample": 0.85,
+        "reg_lambda": 10.0,
+        "n_estimators": 200,
+        "min_child_weight": 5,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.85
+      },
+      "best_mean_cv_pr_auc": 0.8886894374878792,
+      "search_seconds": 370.0,
+      "configurations_evaluated": 12
+    }
+  },
+  "paired_comparison": {
+    "primary_metric": "pr_auc_average_precision",
+    "paired_folds": 15,
+    "mean_difference_rf_minus_xgb": 0.0146544791357795,
+    "corrected_t_statistic": 1.2727559201979166,
+    "corrected_p_value": 0.22383572539565838,
+    "variance_correction": "Nadeau-Bengio, factor 1/n + n_test/n_train",
+    "conclusion": "difference not statistically significant at 0.05"
+  },
+  "limitations": [
+    "A randomised search of this size explores the space thinly; equal budget makes the comparison fair, not exhaustive.",
+    "Tuning uses a 30% subsample, so the selected configuration may not be the best one for the full partition.",
+    "Probabilities here are uncalibrated; calibration is a separate step.",
+    "The reference test partition stays unused, and these results remain development data, not an independent final evaluation."
+  ],
+  "outputs": [
+    "reports/benchmarks/equal_budget_tuning/equal_budget_tuned_cv_long.csv",
+    "reports/benchmarks/equal_budget_tuning/equal_budget_tuned_cv_summary.csv"
+  ]
+}

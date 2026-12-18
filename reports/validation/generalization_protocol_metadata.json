@@ -1,0 +1,88 @@
+{
+  "created_at_utc": "2026-12-18T19:31:42.588903+00:00",
+  "dataset": "creditcard.csv",
+  "features": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "target": "Class",
+  "time_column_used_for": "protocol C splits and burst description only; never a model feature",
+  "fraud_prevalence_after_deduplication": 0.001667101358352777,
+  "duplicates": {
+    "rows_raw": 284807,
+    "rows_after_full_row_deduplication": 283726,
+    "full_row_duplicates_removed": 1081,
+    "rows_still_duplicated_on_features_only": 8063,
+    "distinct_repeated_feature_vectors": 4383,
+    "rows_covered_by_repeated_feature_vectors": 12446,
+    "fraud_rows_still_duplicated_on_features": 0,
+    "note": "Full-row deduplication keeps rows that differ only in Time. Those rows can put an identical feature vector on both sides of a random fold. The count of such rows that are frauds is the number that could inflate recall; when it is 0 the exact-lookup route affects the negative class only."
+  },
+  "fraud_near_duplicate_groups": {
+    "near_duplicate_distance_threshold": 1.0,
+    "frauds": 473,
+    "fraud_groups": 438,
+    "groups_holding_more_than_one_fraud": 12,
+    "frauds_inside_a_multi_fraud_group": 47,
+    "largest_group": 11,
+    "median_time_gap_seconds_within_bursts": 67.0,
+    "share_of_burst_twins_within_one_hour": 0.9574468085106383
+  },
+  "protocols": {
+    "A_random_cv": "StratifiedKFold(5, shuffle=True, random_state=42)",
+    "D_grouped_cv": "StratifiedGroupKFold(5) with near-duplicate fraud groups",
+    "C_temporal": "expanding window over Time at 50/60/70/80% cut points, next 10% scored",
+    "E_permuted": "labels permuted, StratifiedKFold(3), first 2 folds"
+  },
+  "negative_control_check": {
+    "expected_pr_auc": 0.001667101358352777,
+    "observed_pr_auc_by_model": {
+      "logistic_regression": 0.001554040121488385,
+      "random_forest": 0.0015488741713601203,
+      "xgboost": 0.001671070092426128
+    },
+    "expected_roc_auc": 0.5,
+    "observed_roc_auc_by_model": {
+      "logistic_regression": 0.470603247678718,
+      "random_forest": 0.4757713141273194,
+      "xgboost": 0.4782293415861095
+    }
+  },
+  "limitations": [
+    "Protocol C spans only the 48 hours present in this dataset, so it measures burst separation and short-horizon drift, not long-horizon concept drift.",
+    "Each temporal window holds few frauds, so protocol C fold-to-fold variance is large.",
+    "Protocol D removes the advantage of near-duplicate frauds; it does not remove whatever the models share with the legitimate rows around them.",
+    "These protocols compare protocols, not tuned configurations, and none of them replaces an independent final evaluation on untouched data."
+  ],
+  "outputs": [
+    "C:/Users/Usuario/Desktop/FinTech-ML-Claude/reports/validation/generalization_protocol_folds.csv",
+    "C:/Users/Usuario/Desktop/FinTech-ML-Claude/reports/validation/generalization_protocol_summary.csv"
+  ]
+}
