@@ -35,21 +35,47 @@ the environment without reading the repository: every version ships `requirement
 |---|---|
 | Active runs | **23** (experiment `FinTech-Fraud-Classification`, id 1) |
 | Deleted runs still in the SQLite trash | 20 |
-| `mlruns/` on disk | **67 MB** |
+| `mlruns/` on disk | **82 MB** (see the path note below) |
 | `mlflow.db` | **2.1 MB** |
 | Registered models | 2 names, 2 versions each |
 
-Two points worth knowing before the migration:
+### Artifact paths — a trap I found and closed before handing this over
 
-- **The 20 deleted runs are soft-deleted**, not gone: they still occupy the database and
-  the artifact store. They were duplicates from re-running logging scripts. If you want
-  the migrated store clean, run `mlflow gc` before copying — tell me and I will do it, I
-  have simply not wanted to run a destructive command on data you may want to inspect.
-- **Two `MLmodel` files carry stale absolute paths** of the form
-  `C:/Users/Usuario/Desktop/FinTech-ML/...` — the folder was renamed to
-  `FinTech-ML-Claude` after those runs. They are the November versions (v1), which are
-  superseded. The current versions (v2) do not have this problem. If path rewriting
-  during the migration is awkward, the simplest answer is to migrate v2 only.
+The experiment was created while the project folder was named `FinTech-ML`. MLflow bakes
+the absolute `artifact_location` into the database at creation, and renaming the folder
+did not follow. The result: **all 23 runs pointed at `Desktop/FinTech-ML/mlruns`**, while
+the project folder held a *stale copy* frozen at the moment of the rename.
+
+That mattered, because the copy inside the project did **not** contain the champion. Had
+you copied `FinTech-ML-Claude/mlruns` for the migration, you would have taken the wrong
+store, and it would have looked fine until something tried to load v2.
+
+Fixed, and verified:
+
+| Step | Result |
+|---|---|
+| `mlflow.db` backed up before any change | `mlflow.db.backup-20261218-224844` |
+| Real store (82 MB) moved into the project; stale copy kept aside | done |
+| Paths rewritten in `runs`, `logged_models`, `experiments`, `model_versions` | **54 rows**, 0 left |
+| Internal `MLmodel` paths | 4 files corrected |
+| Every run's artifact directory resolves | **23/23**, 0 missing |
+| Champion and challenger reload from their aliases | identical to local artefacts, max diff **0.0** |
+| Service contract tests | 9 passed |
+
+**The store is now self-contained**: `mlflow.db` and `mlruns/` sit in the same folder and
+agree. You can copy them as a pair.
+
+One residual, left on purpose: a November run has a *logged artifact*
+(`threshold_analysis_metadata.json`) that records the output paths as they were that day.
+It is a historical snapshot, not a pointer MLflow resolves — rewriting it would falsify
+the record of what that run produced.
+
+### The soft-deleted runs
+
+**20 deleted runs are soft-deleted**, not gone: they still occupy the database and the
+artifact store. They were duplicates from re-running logging scripts. If you want the
+migrated store clean, run `mlflow gc` before copying — tell me and I will do it. I have
+not run a destructive command on data you may want to inspect.
 
 ## 3. Model format
 
@@ -167,7 +193,31 @@ personal, and the labels are omitted anyway.
 The observed min/max in the schema describe **what the model has seen**. They are not
 validation bounds, and the service must not reject a value for falling outside them.
 
-## 8. What I still owe, and what I need
+## 8. Migration: ready on my side
+
+The procedure is written and the prerequisites are verified:
+**`reports/handoffs/mlflow_migration_runbook.md`**.
+
+All eight logging/registration scripts read `MLFLOW_TRACKING_URI` and fall back to the
+local SQLite file when it is unset, so switching to the shared server is one environment
+variable and nothing else. I tested both directions.
+
+Two things in the circulated plan needed correcting, and the runbook explains them:
+
+- it names four logging scripts; there are **seven**, and the missing one carries the
+  generalisation protocols, the imbalance comparison, latency, conformal prediction, the
+  projections, the review routing and the champion decision;
+- its step 4 names `register_candidate_models.py`, which registers the **November**
+  artefacts. Running it against the shared server would re-create the wrong-candidate
+  defect on the server. The correct script is `register_champion_candidate.py`; the
+  superseded one now refuses to run without `--force` and prints why.
+
+One practical note: three scripts need `datasets/creditcard.csv`,
+`calibrated_oof_predictions.csv.gz` or the `models/*.joblib` artefacts, none of which are
+in Git by design. **The migration therefore runs from my working folder, not from a fresh
+clone** — worth knowing if you expected a clone-and-run.
+
+## 9. What I still owe, and what I need
 
 Still mine to finish:
 

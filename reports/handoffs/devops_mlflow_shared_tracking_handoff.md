@@ -20,6 +20,7 @@ Le code ML utilise MLflow pour écrire et relire les expériences. Le DevOps fou
 - Les expériences incluent le benchmark répété 5 plis × 3 répétitions des cinq modèles, des analyses statistiques et des scénarios de seuil/revue pour RF et XGBoost.
 - Les résultats Friedman/Wilcoxon et l’analyse corrigée pour plis répétés sont documentés dans `reports/statistics/`.
 - Les scénarios seuil/revue et leur frontière de Pareto sont dans `reports/threshold_analysis/`.
+- ⚠️ `reports/threshold_analysis/` est **périmé** : calculé avec les configurations de novembre, pas le champion, et file de revue triée par le score de désaccord. Lire `reports/uncertainty/conformal_review_routing_findings.md` à la place.
 - Deux artefacts calibrés ont été enregistrés comme **candidats locaux** dans le registre :
   - `FinTech-Fraud-Random-Forest-Candidate`, version 1;
   - `FinTech-Fraud-Xgboost-Candidate`, version 1.
@@ -66,7 +67,9 @@ Aucun modèle ni alias de production ne doit être promu sur la seule base de ce
 
 - `reports/handoffs/mlflow_handoff.md`
 - `reports/statistics/benchmark_statistical_analysis.md`
-- `reports/threshold_analysis/threshold_policy_tradeoff_report.md`
+- `reports/threshold_analysis/threshold_policy_tradeoff_report.md` — ⚠️ périmé
+- `reports/uncertainty/conformal_review_routing_findings.md` — remplaçant
 - `src/statistics/log_benchmark_to_mlflow.py`
-- `src/statistics/register_candidate_models.py`
+- `src/statistics/register_champion_candidate.py` — ⚠️ **et non** `register_candidate_models.py`, qui enregistre les artefacts de novembre
+- `reports/handoffs/mlflow_migration_runbook.md`
 - `docs/inference-service.md`

@@ -44,7 +44,7 @@ Appliquée dans cet ordre, en s'arrêtant au premier critère qui tranche :
 | 2 | Robustesse au décalage temporel (protocole C) | Le service score des transactions futures, pas des transactions mélangées |
 | 3 | Qualité de calibration après calibration (Brier, ECE) | Toute l'architecture route sur la probabilité ; une probabilité fausse corrompt la décision métier |
 | 4 | Rappel au point de fonctionnement, à précision acceptable | L'objectif exprimé est de manquer le moins de fraudes possible |
-| 5 | Exploitabilité du score d'incertitude | La file de revue humaine est triée par ce score ; des ex æquo massifs la rendent arbitraire |
+| 5 | Exploitabilité du score d'incertitude | La file de revue humaine est triée par ce score ; chez RF les ex æquo massifs la rendent arbitraire, et chez le champion l'ordre existe mais ne porte pas d'information |
 | 6 | Latence d'inférence par requête et taille d'empreinte | Exigence explicite de la tâche 2 ; contraint les tâches 8, 9 et 10 |
 | 7 | Parcimonie et coût d'exploitation | Départage les égalités résiduelles |
 
@@ -177,7 +177,7 @@ tableaux de `reports/threshold_analysis/`.
 
 Sur 56 746 lignes du holdout, configurations à budget égal :
 
-| Candidat | Valeurs distinctes | **Lignes ex æquo** | p50 = p90 ? |
+| Candidat | Valeurs distinctes | Lignes ex æquo *(arrondi 8 déc.)* | p50 = p90 ? |
 |---|---:|---:|:---:|
 | **XGBoost + sigmoid** | **6 343** | **93,2 %** | non |
 | RF + sigmoid | 2 132 | 97,2 % | **oui** |
@@ -186,9 +186,19 @@ Sur 56 746 lignes du holdout, configurations à budget égal :
 
 XGBoost + sigmoid est le moins dégénéré, et nettement. Le critère 5 lui revient.
 
-**Mais le chiffre important est ailleurs :** même la meilleure combinaison laisse
-**93,2 % des lignes à égalité** avec au moins une autre. J'ai ajouté cette mesure, que
-le dossier ne possédait pas : il signalait p50 = p90 sans en chiffrer l'ampleur.
+> **Correction (18 décembre).** La colonne « lignes ex æquo » ci-dessus est mesurée
+> **après arrondi à 8 décimales**, ce que la version précédente de cette note ne disait
+> pas. **À pleine précision, le champion n'a que 3,2 % de lignes ex æquo**, et sa file de
+> revue n'est pas remplie arbitrairement. J'en avais tiré une conclusion trop forte.
+>
+> Ce qui subsiste, et qui est le vrai point : l'écart relatif médian entre deux valeurs
+> consécutives distinctes vaut **5,5 × 10⁻⁷**. L'ordre existe mais ne porte pas
+> d'information — c'est une distinction sans différence.
+>
+> Pour **Random Forest**, en revanche, les égalités sont massives **à pleine précision**
+> (98,2 %) : à 10 % de capacité, **82 % de sa file est attribuée entre transactions que
+> le score déclare exactement égales**. Cet élément-là renforce le choix du champion, et
+> il tient. Mesures : `reports/uncertainty/conformal_review_routing_findings.md`.
 
 Conséquence directe : **la file de revue humaine ne peut pas être ordonnée par ce
 score.** Trier 93 % de valeurs identiques revient à trier au hasard. Ce n'est pas un
@@ -333,6 +343,7 @@ Pour qu'elle reste auditable, les conditions de son infirmation sont fixées d'a
 | ~~Haute~~ **Fait** | ~~Calibrer les deux configurations à budget égal~~ → `reports/calibration/equal_budget_calibration_uncertainty.json`. Critère 3 devenu non concluant, critère 5 confirmé à XGBoost; le champion tient par le critère 2 |
 | ~~Haute~~ **Fait** | ~~Prédiction conforme~~ → `reports/uncertainty/conformal_prediction_findings.md`. Garantie vérifiée, et critère 5 renforcé en faveur de XGBoost |
 | Moyenne | Rejouer le protocole conforme sur l'artefact **isotonic** : son ECE est meilleur, et la contrainte qui imposait sigmoid disparaît une fois le score de désaccord abandonné |
-| Moyenne | Rebrancher les scénarios de revue de `reports/threshold_analysis/` sur la règle conforme |
+| ~~Moyenne~~ **Fait** | ~~Rebrancher les scénarios de revue sur la règle conforme~~ → `reports/uncertainty/conformal_review_routing_findings.md`. À capacité et capture égales, le routage conforme coûte **50 fois moins de fausses alertes** que le seuil |
+| Moyenne | Les scénarios de `reports/threshold_analysis/` restent calculés avec la configuration de **novembre**, pas celle du champion. Les régénérer ou les marquer comme périmés |
 | Moyenne | Remplacer le score de désaccord par une **prédiction conforme** (option explicitement autorisée par la tâche 4) et refaire les scénarios de revue |
 | Moyenne | Re-mesurer la latence dans l'environnement Kubernetes avant de fixer un SLO |

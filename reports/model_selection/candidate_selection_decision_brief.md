@@ -22,6 +22,12 @@ Sur la partition d’entraînement en prédictions hors pli, moyennées sur les 
 
 Le calcul suppose qu’une fraude envoyée en revue sera potentiellement détectée. C’est une borne optimiste de simulation, pas une mesure des performances d’un analyste humain. Les taux de revue sont des scénarios, pas des limites d’équipe approuvées. Les résultats détaillés sont dans `rf_xgboost_operating_points_threshold_0_5.csv` et `reports/threshold_analysis/threshold_scenario_statistical_analysis.md`.
 
+> ⚠️ **Périmé (18 décembre).** Ces scénarios de revue ont été calculés avec les
+> configurations de novembre, pas avec le champion à budget égal, et la file de revue y
+> est triée par le score de désaccord. L'analyse courante, sur les prédictions hors pli
+> du champion et avec routage conforme, est dans
+> `reports/uncertainty/conformal_review_routing_findings.md`.
+
 ### Repère proche de 95 % de capture simulée
 
 Le tableau existant montre qu’approcher 95 % de capture nécessite un seuil de probabilité extrêmement bas et produit environ 49 000 à 55 000 fausses alertes automatiques pour 100 000 transactions selon le modèle/scénario. Cela montre pourquoi « maximiser le rappel » sans plafond de fausses alertes et de revue ne définit pas une politique exploitable. Le 95 % est un repère de lecture seulement, pas un objectif adopté.

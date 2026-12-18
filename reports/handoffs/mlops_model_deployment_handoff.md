@@ -76,4 +76,16 @@ Le partage de responsabilités proposé : MLOps prend en charge le service d’i
 - `reports/handoffs/backend_inference_contract.md`
 - `reports/handoffs/mlflow_handoff.md`
 - `reports/statistics/benchmark_statistical_analysis.md`
-- `reports/threshold_analysis/threshold_policy_tradeoff_report.md`
+- `reports/threshold_analysis/threshold_policy_tradeoff_report.md` — ⚠️ **périmé**, voir ci-dessous
+- `reports/uncertainty/conformal_review_routing_findings.md` — **remplaçant**, sur le champion
+
+> ⚠️ **Avertissement ajouté le 18 décembre.** Le rapport de compromis de seuils a été
+> calculé avec les configurations de **novembre**, pas avec le champion à budget égal,
+> et sa file de revue est triée par le score de désaccord. **Ne pas en tirer de politique
+> de seuil pour le service déployé.** L'analyse refaite sur les prédictions hors pli du
+> champion, avec routage conforme, est dans
+> `reports/uncertainty/conformal_review_routing_findings.md` : à capacité et capture
+> égales, elle coûte environ 50 fois moins de fausses alertes automatiques.
+>
+> Rappel : aucun seuil métier n'est approuvé, et l'alias `champion-candidate` vaut pour
+> l'intégration et les tests de charge, pas pour la production.

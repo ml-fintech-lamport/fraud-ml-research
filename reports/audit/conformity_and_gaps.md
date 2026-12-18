@@ -65,6 +65,14 @@ grande partie à trier des ex æquo, c'est-à-dire arbitrairement. XGBoost est m
 touché (4 805 valeurs distinctes) mais le problème est de même nature. Les fichiers de
 calibration le reconnaissent déjà.
 
+> **Précision apportée le 18 décembre.** Ces comptages de valeurs distinctes sont faits
+> après arrondi. Mesuré à pleine précision sur les hors-pli du champion, le problème
+> n'est **pas** le même selon le modèle : Random Forest a bien 98,2 % de lignes ex æquo
+> et remplit 82 % d'une file à 10 % de capacité arbitrairement; le champion XGBoost n'en
+> a que 3,2 % et sa file est ordonnée — mais sur des écarts relatifs de 5,5 × 10⁻⁷, donc
+> sans contenu informatif. Voir
+> `reports/uncertainty/conformal_review_routing_findings.md`.
+
 **Recommandation.** Le sujet autorise explicitement la prédiction conforme. Un
 *Mondrian conformal predictor* par classe donnerait une région d'abstention avec une
 garantie de couverture, au lieu d'un score de désaccord à l'échelle non interprétable,
@@ -150,7 +158,7 @@ racine du dépôt plutôt qu'absolus — ce qui les rend valides après clonage.
 | 1 | Dépôt Git absent | **Haute** | bloque traçabilité et CI/CD |
 | 4 | Les deux configurations réglées à budget égal ne sont pas encore calibrées | **Haute** | les critères de calibration et d'incertitude du choix du champion reposent encore sur les artefacts précédents |
 | 5 | ~~Le service charge XGBoost sans champion déclaré~~ | — | **résolu** : la valeur par défaut est désormais cohérente avec une décision documentée |
-| 6 | Score d'incertitude dégénéré (ex æquo massifs) | Moyenne | affaiblit la tâche 4 |
+| 6 | Score d'incertitude dégénéré (massif chez RF, non informatif chez le champion) | Moyenne | **résolu** : routage conforme, `reports/uncertainty/` |
 | 7 | Le réglage de RF ne vit que dans `reports/archive/exploratory_scripts/` | Moyenne | le flux « final » n'est pas reproductible pour RF |
 | 8 | Tests automatisés : le service est couvert (9 tests), **les scripts ML ne le sont pas** | Moyenne | exigé par la tâche 11 |
 | 9 | ~~Aucun `Dockerfile` pour le service ML~~ | — | **hors périmètre ML** : conteneurisation et intégration prises en charge par le backend/DevOps |
@@ -175,25 +183,53 @@ d'être défendus par écrit :
 
 ## 3. Priorités
 
-1. Calibrer les deux configurations réglées à budget égal, puis refaire les mesures de
-   Brier/ECE et de résolution de l'incertitude. **Seul contrôle encore susceptible de
-   renverser le choix du champion**, et première moitié de la tâche 4 sur les
-   configurations définitives.
-2. ~~Remplacer le score de désaccord par de la prédiction conforme~~ → **fait**
-   (`reports/uncertainty/`). Reste à rebrancher les scénarios de revue humaine de
-   `reports/threshold_analysis/` sur la règle conforme.
+1. ~~Calibrer les deux configurations réglées à budget égal~~ → **fait**
+   (`reports/calibration/equal_budget_calibration_comparison.csv`). Le critère
+   calibration en est ressorti **non concluant**, et la note du champion a été corrigée
+   en conséquence.
+2. ~~Remplacer le score de désaccord par de la prédiction conforme, puis rebrancher les
+   scénarios de revue~~ → **fait** (`reports/uncertainty/`). À capacité et capture
+   égales, le routage conforme coûte **50 fois moins de fausses alertes** que le seuil.
+   Reste : les scénarios de `reports/threshold_analysis/` sont calculés avec la
+   configuration de **novembre**, pas celle du champion — à régénérer ou à marquer
+   comme périmés.
 3. ~~Tâche 7 — projections PCA / t-SNE / UMAP~~ → **fait**
    (`reports/visualization/`). Les trois projections, la coloration par issue hors pli
    et le CSV de coordonnées destiné au frontend sont produits. L'intégration au tableau
    de bord React reste du ressort du frontend.
-4. Rejouer le protocole conforme sur l'artefact **isotonic** : son ECE est meilleur, et
-   la contrainte qui imposait sigmoid disparaît une fois le score de désaccord abandonné.
-5. Tests sur les scripts ML eux-mêmes (seul le service est couvert).
-6. Rattacher le dossier au dépôt de l'organisation GitHub, pour que les runs MLflow
-   suivants portent une version de code.
-7. Re-mesurer la latence dans l'environnement Kubernetes avant de fixer un SLO
+4. ~~Rejouer le protocole conforme sur l'artefact isotonic~~ → **fait**
+   (`reports/uncertainty/conformal_prediction_findings.md` §10). Les deux honorent la
+   garantie et aucun ne domine sur le routage ; l'isotonic calibre 1,8 fois mieux (ECE).
+   **Recommandation : passer à isotonic.** Non appliqué : cela touche l'artefact servi et
+   relève d'une décision d'équipe.
+5. ~~Tests sur les scripts ML eux-mêmes~~ → **fait** : `tests/test_ml_methods.py`,
+   17 tests sur la garantie conforme, la comptabilité du routage, la correction de Holm,
+   le rééchantillonnage et le cadrage des figures. 26 tests au total. Vérifiés par
+   mutation : casser le `+1` du quantile conforme, ou laisser une décision automatique
+   primer sur la revue, les fait échouer.
+6. ~~Rattacher le dossier au dépôt GitHub~~ → **en cours** : dépôt
+   `ml-fintech-lamport/fraud-ml-research`, import initial puis PR pour les livrables
+   DevOps.
+7. Enregistrer le champion au registre MLflow → **fait** : les v1 de novembre ne
+   contenaient pas le champion et ne portaient aucune métrique. Les v2 sont enregistrées
+   avec signature, exemple d'entrée, métriques et note de décision, sous les alias
+   `champion-candidate` et `challenger` (`reports/handoffs/mlflow_registry_state.json`).
+8. Re-mesurer la latence dans l'environnement Kubernetes avant de fixer un SLO
    (coordination DevOps).
+9. Basculer sur le MLflow partagé dès réception de `MLFLOW_TRACKING_URI` — procédure
+   écrite et prérequis vérifiés (`reports/handoffs/mlflow_migration_runbook.md`; les 8
+   scripts lisent la variable, bascule testée dans les deux sens). Reste à décider avec
+   le DevOps du sort des 20 runs supprimés encore présents dans la base.
+
+**Corrigé le 18 décembre — chemins du magasin d'artefacts.** L'expérience ayant été créée
+sous l'ancien nom de dossier `FinTech-ML`, les 23 runs pointaient vers ce dossier, tandis
+que le projet contenait une copie figée au renommage — copie qui ne contenait pas le
+champion. 54 lignes réécrites dans la base, 4 fichiers `MLmodel` corrigés, magasin réel
+(82 Mo) rapatrié. Vérifié : 23/23 runs résolvent, champion et challenger se rechargent
+depuis leurs alias à l'identique. Sauvegardes conservées (`mlflow.db.backup-*`,
+`mlruns.stale-before-pathfix/`), toutes deux exclues de Git.
 
 Résolus au cours de cet audit : la latence d'inférence, le budget de réglage inégal, la
 déclaration du champion, le 500 au lieu du 422, le `n_jobs` hérité, la question
-« prédit ou mémorise », la quantification de l'incertitude sous garantie, et la tâche 7.
+« prédit ou mémorise », la quantification de l'incertitude sous garantie, la tâche 7, la calibration à budget
+égal, et l'enregistrement du champion au registre.

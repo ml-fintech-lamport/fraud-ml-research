@@ -13,7 +13,11 @@
   outcome, the neighbourhood-purity measurement that explains the errors, and the
   coordinates file the React dashboard consumes.
 - `evaluation/`: the protocol to follow for the independent final evaluation.
-- `threshold_analysis/`: calibrated RF/XGBoost out-of-fold scores and sensitivity curves for fraud recall, false alerts and human-review scenarios.
+- `threshold_analysis/`: **SUPERSEDED.** Calibrated out-of-fold scores and sensitivity
+  curves for fraud recall, false alerts and human-review scenarios - computed with the
+  November configurations, not the equal-budget champion, and with a review queue filled
+  by the disagreement score. Kept for traceability; each report carries a banner. Read
+  `uncertainty/conformal_review_routing_findings.md` instead.
 - `handoffs/`: data-science and MLflow coordination notes.
 - `handoffs/backend_inference_contract.md`: API contract and decisions required for Spring/FastAPI integration.
 - `../src/data/prepare_simulator_holdout.py`: regenerates the local labeled simulator partition and an API request example without the target.
