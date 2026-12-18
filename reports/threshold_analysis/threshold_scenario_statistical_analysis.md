@@ -1,5 +1,28 @@
 # Comparaison statistique RF–XGBoost pour les scénarios de revue
 
+> ## ⚠️ Rapport périmé — ne pas utiliser pour une décision
+>
+> **Ces scénarios décrivent un modèle qui n'est pas le champion.**
+>
+> Ils ont été calculés avec les configurations de **novembre**
+> (XGBoost `n_estimators=250, max_depth=3` ; Random Forest `n_estimators=80,
+> max_depth=16`), codées en dur dans `src/statistics/analyze_threshold_tradeoffs.py`.
+> Le champion déclaré dans `reports/model_selection/champion_decision.md` est la
+> configuration **à budget égal** (`n_estimators=200, subsample=0.85, reg_lambda=10,
+> min_child_weight=5, colsample_bytree=0.85`).
+>
+> De plus, la file de revue y est remplie par le **score de désaccord**
+> (`argsort(-uncertainty)[:review_n]`), méthode remplacée depuis.
+>
+> **À lire à la place :** `reports/uncertainty/conformal_review_routing_findings.md`,
+> qui refait l'analyse sur les prédictions hors pli du **champion** et route la file par
+> la règle conforme. À capacité et capture de fraude égales, le routage conforme coûte
+> environ **50 fois moins de fausses alertes automatiques**.
+>
+> Ce document est conservé pour la traçabilité : il documente une étape réelle du
+> travail, et le compromis seuil/capacité qu'il mesure reste correct *pour le modèle
+> qu'il mesure*.
+
 ## Méthode
 
 Pour chacun des 15 plis appariés (5 plis × 3 répétitions), les deux modèles reçoivent exactement les mêmes lignes. Le seuil de probabilité est fixé à 0,5 pour cette analyse descriptive; on varie la capacité de revue (0/1/2/5/10 %) et on route les scores d’incertitude les plus élevés vers la revue.

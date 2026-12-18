@@ -22,5 +22,17 @@
     "reports/threshold_analysis/threshold_policy_tradeoff_grid.csv",
     "reports/threshold_analysis/threshold_policy_pareto_front.csv",
     "reports/threshold_analysis/threshold_policy_recall_target_scenarios.csv"
-  ]
+  ],
+  "superseded": {
+    "status": "superseded",
+    "marked_on": "2026-12-18",
+    "reason": "Computed with the November configurations, not the equal-budget champion; and the review queue is filled by the disagreement score, which conformal routing replaces.",
+    "model_used_here": {
+      "xgboost": "n_estimators=250, max_depth=3",
+      "random_forest": "n_estimators=80, max_depth=16"
+    },
+    "champion_is": "equal-budget XGBoost - see reports/model_selection/champion_decision.md",
+    "read_instead": "reports/uncertainty/conformal_review_routing_findings.md",
+    "retained_for": "traceability; the threshold/capacity trade-off it measures remains correct for the model it measures"
+  }
 }

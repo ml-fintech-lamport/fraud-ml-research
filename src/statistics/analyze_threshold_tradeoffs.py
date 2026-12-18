@@ -3,6 +3,26 @@
 This is sensitivity analysis only. It does not choose or deploy a production
 threshold because false-alert and review-capacity limits are not yet defined.
 """
+
+# SUPERSEDED - read this before trusting or re-running the outputs.
+#
+# The MODELS below are the NOVEMBER configurations. The champion declared in
+# reports/model_selection/champion_decision.md is the equal-budget configuration, so
+# everything this script writes into reports/threshold_analysis/ describes a model the
+# team is not deploying. Those reports carry a banner saying so.
+#
+# The review queue here is also filled by the disagreement score:
+#     review_idx = np.argsort(-uncertainty, kind="stable")[:review_n]
+# which routes by rank rather than by any statement about the transaction. The
+# replacement is src/uncertainty/conformal_review_routing.py, which routes by the
+# Mondrian conformal rule on CHAMPION out-of-fold predictions and, at equal review
+# capacity and equal fraud capture, costs about 50x fewer automatic false alerts.
+#
+# To retire this script properly rather than just flagging it, point MODELS at the
+# equal-budget parameters in
+# reports/benchmarks/equal_budget_tuning/equal_budget_tuning_metadata.json and re-run;
+# the published outputs would then need regenerating as a set.
+
 from __future__ import annotations
 
 import json
