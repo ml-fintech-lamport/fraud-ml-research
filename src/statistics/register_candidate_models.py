@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 
+import sys
+
 import joblib
 import mlflow
 import mlflow.sklearn
@@ -50,7 +52,34 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+
+
+SUPERSEDED_NOTICE = """
+This script registers the NOVEMBER artefacts:
+
+    models/fraud_rf_sigmoid_calibrated.joblib
+    models/fraud_xgb_sigmoid_calibrated.joblib
+
+Those are NOT the champion. The champion declared in
+reports/model_selection/champion_decision.md is the equal-budget configuration, whose
+artefacts are models/fraud_*_equal_budget_sigmoid_calibrated.joblib, and it is
+registered by:
+
+    python src/statistics/register_champion_candidate.py
+
+Running this script against the shared MLflow server would re-create the exact defect
+that was found and fixed locally: a registry whose "candidate" is a model the team is
+not deploying, carrying no metrics.
+
+If you really do want the November artefacts in the registry - for provenance, say -
+re-run with --force.
+"""
+
+
 def main() -> None:
+    if "--force" not in sys.argv:
+        print(SUPERSEDED_NOTICE)
+        raise SystemExit(1)
     tracking_uri = os.environ.get(
         "MLFLOW_TRACKING_URI",
         f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}",

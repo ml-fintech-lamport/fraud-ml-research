@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -43,7 +44,16 @@ from mlflow.models.signature import infer_signature
 from mlflow.tracking import MlflowClient
 
 ROOT = Path(__file__).resolve().parents[2]
-TRACKING_URI = f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"
+LOCAL_TRACKING_URI = f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"
+
+
+def tracking_uri() -> str:
+    """The shared server when MLFLOW_TRACKING_URI is set, the local SQLite file otherwise.
+
+    Same convention as the other logging scripts, so the whole set can be re-pointed at
+    the team's MLflow by exporting one variable and nothing else.
+    """
+    return os.environ.get("MLFLOW_TRACKING_URI", LOCAL_TRACKING_URI)
 EXPERIMENT = "FinTech-Fraud-Classification"
 DATA_PATH = ROOT / "datasets" / "creditcard.csv"
 COMPARISON = ROOT / "reports/calibration/equal_budget_calibration_comparison.csv"
@@ -135,7 +145,8 @@ def remove_duplicate_runs(client: MlflowClient, experiment_id: str) -> int:
 
 
 def main(dry_run: bool = False) -> None:
-    mlflow.set_tracking_uri(TRACKING_URI)
+    uri = tracking_uri()
+    mlflow.set_tracking_uri(uri)
     client = MlflowClient()
     experiment = mlflow.set_experiment(EXPERIMENT)
 
@@ -146,7 +157,8 @@ def main(dry_run: bool = False) -> None:
             f"first: {[p.name for p in missing]}"
         )
 
-    print(f"Tracking URI : {TRACKING_URI}")
+    print(f"Tracking URI : {uri}"
+          f"{'  (shared server)' if uri != LOCAL_TRACKING_URI else '  (local)'}")
     print(f"Experiment   : {EXPERIMENT} (id {experiment.experiment_id})\n")
 
     print("Registry before:")
@@ -243,7 +255,7 @@ def main(dry_run: bool = False) -> None:
 
     handoff = ROOT / "reports/handoffs/mlflow_registry_state.json"
     handoff.write_text(json.dumps({
-        "tracking_uri_local": TRACKING_URI,
+        "tracking_uri": uri,
         "experiment": EXPERIMENT,
         "registered": summary,
         "alias_meaning": {

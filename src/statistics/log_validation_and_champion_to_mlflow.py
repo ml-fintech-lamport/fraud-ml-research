@@ -251,6 +251,51 @@ def log_projections(experiment_id: str) -> str | None:
         return run.info.run_id
 
 
+def log_review_routing(experiment_id: str) -> str | None:
+    summary_path = ROOT / "reports/uncertainty/conformal_review_routing_summary.csv"
+    diag_path = ROOT / "reports/uncertainty/disagreement_ranking_diagnostic.csv"
+    if not summary_path.exists():
+        print("skipping review-routing run: run src/uncertainty/conformal_review_routing.py first")
+        return None
+    summary = pd.read_csv(summary_path)
+    with mlflow.start_run(experiment_id=experiment_id,
+                          run_name="conformal-review-routing") as run:
+        mlflow.set_tags({
+            "project": "FinTech Fraud ML",
+            "analysis_type": "review-queue-routing",
+            "brief_task": "4 - integrate uncertainty into the decision process",
+            "replaces": "argsort(-uncertainty)[:review_n] review queue",
+            "comparison": "same review capacity and same fraud capture; the remaining "
+                          "false-alert gap isolates the routing rule",
+            "accounting": "a fraud in review counts as reachable, not caught",
+            "validation_status": "diagnostic",
+        })
+        champion = summary[summary.model == "xgboost_champion"]
+        for _, row in champion.iterrows():
+            tag = f"af{row['alpha_fraud']}__al{row['alpha_legitimate']}"
+            mlflow.log_metric(f"review_rate__{tag}", float(row["conformal__review_rate_mean"]))
+            mlflow.log_metric(f"capture__{tag}",
+                              float(row["conformal__fraud_capture_including_review_mean"]))
+            mlflow.log_metric(f"conformal_false_alerts__{tag}",
+                              float(row["conformal__false_auto_flags_per_100k_mean"]))
+            mlflow.log_metric(f"threshold_false_alerts__{tag}",
+                              float(row["threshold__false_auto_flags_per_100k_mean"]))
+        if diag_path.exists():
+            diag = pd.read_csv(diag_path)
+            for (model, capacity), group in diag.groupby(["model", "review_capacity_pct"]):
+                mlflow.log_metric(
+                    f"arbitrary_queue_share__{model}__{int(capacity)}pct",
+                    float(group.arbitrary_share_of_queue.mean()))
+        for name in ("conformal_review_routing_summary.csv",
+                     "disagreement_ranking_diagnostic.csv",
+                     "conformal_review_routing_findings.md",
+                     "champion_oof_metadata.json"):
+            path = ROOT / "reports/uncertainty" / name
+            if path.exists():
+                mlflow.log_artifact(str(path), artifact_path="review_routing")
+        return run.info.run_id
+
+
 def log_champion(experiment_id: str) -> str | None:
     decision_path = ROOT / "reports/model_selection/champion_decision.md"
     if not decision_path.exists():
@@ -305,6 +350,7 @@ def main() -> None:
         "inference-latency": log_latency(experiment.experiment_id),
         "conformal-prediction": log_conformal(experiment.experiment_id),
         "feature-space-projections": log_projections(experiment.experiment_id),
+        "conformal-review-routing": log_review_routing(experiment.experiment_id),
         "champion-decision": log_champion(experiment.experiment_id),
     }
 
