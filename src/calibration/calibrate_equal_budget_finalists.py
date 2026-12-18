@@ -99,14 +99,31 @@ def expected_calibration_error(y_true: np.ndarray, probabilities: np.ndarray) ->
 
 
 def uncertainty_resolution(uncertainty: np.ndarray) -> dict:
-    """Describe how usable a disagreement score is for ordering a review queue."""
+    """Describe how usable a disagreement score is for ordering a review queue.
+
+    Ties are reported at TWO precisions on purpose. Rounding to 8 decimals answers "are
+    these values meaningfully different?", full float64 answers "can argsort separate
+    them at all?" - and they disagree sharply here, because the scores cluster around
+    1e-4 and differ in their seventh significant figure. An earlier version of this
+    function reported only the rounded figure, which made the score look unusable as a
+    ranking when it is merely uninformative as one. The relative gap below is the
+    honest summary: see reports/uncertainty/conformal_review_routing_findings.md.
+    """
+    values_raw, counts_raw = np.unique(uncertainty, return_counts=True)
     rounded = np.round(uncertainty, 8)
     _, counts = np.unique(rounded, return_counts=True)
     tied_rows = int(counts[counts > 1].sum())
+    positive = np.sort(values_raw[values_raw > 0])
+    relative_gap = (float(np.median(np.diff(positive) / positive[:-1]))
+                    if len(positive) > 1 else float("nan"))
     return {
         "distinct_values_rounded_8dp": int(len(counts)),
+        "distinct_values_full_precision": int(len(values_raw)),
         "rows": int(len(uncertainty)),
-        "share_of_rows_tied_with_another": round(tied_rows / len(uncertainty), 4),
+        "share_of_rows_tied_rounded_8dp": round(tied_rows / len(uncertainty), 4),
+        "share_of_rows_tied_full_precision": round(
+            float(counts_raw[counts_raw > 1].sum() / len(uncertainty)), 4),
+        "median_relative_gap_between_distinct_values": relative_gap,
         "largest_tied_group": int(counts.max()),
         "mean": float(uncertainty.mean()),
         "p50": float(np.quantile(uncertainty, 0.50)),
@@ -208,7 +225,7 @@ def main() -> None:
                   f"ECE={r['ece_fixed_rare_event_bins']:.3e}  "
                   f"infl={r['probability_inflation_x']:.2f}x  "
                   f"MCC={r['mcc_at_0_5']:.4f}  rec={r['recall_at_0_5']:.4f}  "
-                  f"tied={r['uncertainty_resolution']['share_of_rows_tied_with_another']:.1%}  "
+                  f"tied={r['uncertainty_resolution']['share_of_rows_tied_rounded_8dp']:.1%}  "
                   f"({fit_seconds:.0f}s)", flush=True)
 
     table = pd.DataFrame([
@@ -224,7 +241,7 @@ def main() -> None:
             "f1_at_0_5": v["f1_at_0_5"],
             "mcc_at_0_5": v["mcc_at_0_5"],
             "uncertainty_distinct_values": v["uncertainty_resolution"]["distinct_values_rounded_8dp"],
-            "uncertainty_share_tied": v["uncertainty_resolution"]["share_of_rows_tied_with_another"],
+            "uncertainty_share_tied_8dp": v["uncertainty_resolution"]["share_of_rows_tied_with_another"],
             "uncertainty_p50_equals_p90": v["uncertainty_resolution"]["p50_equals_p90"],
             "fit_seconds": v["fit_seconds"],
         }
