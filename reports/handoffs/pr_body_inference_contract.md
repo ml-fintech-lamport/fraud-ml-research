@@ -52,11 +52,15 @@ required; missing values are not supported.
 
 ## Notes for reviewers
 
-**Branch base.** This branch is cut from `dev`. The earlier
-`feature/devops-mlflow-deliverables` branch cannot be used for this: it is a single
+**Branch base — no history surgery needed here.** `origin/main` and `origin/dev` are the
+same commit (`3457341`), so this branch already shares an ancestor with `main`:
+`git merge-base origin/main deliverables/ml-inference-contract` returns `3457341`. It
+merges as-is; no `--allow-unrelated-histories`, no conflict.
+
+The earlier `feature/devops-mlflow-deliverables` branch could not be used: it is a single
 orphan commit carrying the whole research tree (138 files) with **no common ancestor with
-`dev`**, so GitHub cannot merge it, and it bundles far more than the two files requested.
-Leaving it unmerged and reviewing these seven files instead is deliberate.
+`main`**, and it bundles far more than the two files requested. Leaving it unmerged and
+reviewing these seven files instead is deliberate; it can be deleted.
 
 **No data risk.** The payloads carry no label, so they cannot be used to score model
 quality — they are requests, not an evaluation set. Rows come from the simulator holdout,
@@ -75,7 +79,7 @@ The alias authorises integration and load testing only — not production: the i
 final evaluation has not been run and no business threshold is agreed with the risk team.
 
 ## Checklist
-- [x] The branch is up to date with `main` and the build and tests pass locally
+- [x] The branch is up to date with `main` and the build and tests pass locally (26 contract tests)
 - [x] No secret, password, token or `.env` file is committed
 - [x] Public contracts are unchanged, or the change is described below (API, events, error format, ports, environment variables)
 - [ ] Docker image and Kubernetes impact considered (port, probes, resources, new environment variable) — not applicable: no runtime change, data and schema files only
