@@ -323,15 +323,30 @@ Pour qu'elle reste auditable, les conditions de son infirmation sont fixées d'a
 
 ## 5. Conséquences à appliquer
 
-1. **Service FastAPI** : `src/service/app.py` charge déjà
-   `fraud_xgb_sigmoid_calibrated.joblib` par défaut. Cette valeur par défaut devient
-   **cohérente** avec une décision documentée, au lieu d'être implicite.
+> **Correction du 19 décembre.** Les points 1 et 3 ci-dessous étaient **faux** dans la
+> version initiale de ce document, et cette erreur a propagé le défaut qu'ils étaient
+> censés fermer. Le texte d'origine est conservé en note pour que le dossier reste
+> honnête sur ce qui s'est passé.
+
+1. **Service FastAPI** : `src/service/app.py` chargeait
+   `fraud_xgb_sigmoid_calibrated.joblib` par défaut — **l'artefact de novembre, qui n'est
+   pas le champion.** Le document affirmait initialement que cette valeur par défaut
+   devenait « cohérente avec une décision documentée » : c'était l'inverse. La décision
+   retient la configuration **à budget égal**, dont l'artefact est
+   `fraud_xgboost_equal_budget_sigmoid_calibrated.joblib`.
+   → **Corrigé le 19 décembre** : `DEFAULT_MODEL` pointe désormais sur l'artefact du
+   champion, ainsi que le banc de latence, les tests de contrat et la documentation.
+   Démarrer le service sans `ML_MODEL_PATH` sert maintenant le bon modèle.
 2. **Forcer `n_jobs=1` au chargement du modèle dans le service.** Les deux artefacts
-   sont sérialisés avec `n_jobs=4` ; pour RF cela coûte 161 ms par requête. Même si
-   XGBoost y est insensible, le réglage doit être explicite et non hérité du pickle.
-3. **Registre MLflow** : poser un alias sur `FinTech-Fraud-Xgboost-Candidate` version 1
-   — `champion-candidate`, **pas** `production`. La promotion en production attend
-   l'évaluation indépendante.
+   sont sérialisés avec `n_jobs=4`. Mesuré sur les artefacts du champion et du
+   challenger : pour RF cela coûte **194 ms** par requête (313,9 ms contre 119,6 ms),
+   tandis que XGBoost y est insensible (60,91 contre 60,89 ms). Le réglage doit rester
+   explicite et non hérité du pickle — c'est le cas, via `ML_INFERENCE_THREADS`.
+3. **Registre MLflow** : poser l'alias `champion-candidate` — **pas** `production` — sur
+   `FinTech-Fraud-Xgboost-Candidate` **version 2**. Le document indiquait initialement la
+   **version 1**, qui est l'enregistrement de novembre et ne porte aucune métrique.
+   → **L'alias a bien été posé sur la version 2** ; c'est le document qui était en tort.
+   La promotion en production attend l'évaluation indépendante.
 4. **Conserver Random Forest** comme challenger enregistré, avec ce document comme
    justification de son rang.
 

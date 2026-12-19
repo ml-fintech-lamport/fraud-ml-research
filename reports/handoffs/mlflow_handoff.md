@@ -30,7 +30,7 @@
 | Dataset/split/model protocol | `reports/benchmarks/final/benchmark_metadata.json` |
 | XGBoost tuning and validation artifacts | `reports/benchmarks/final/xgboost_tuning_*.json`, `xgboost_tuning_results.csv`, `xgboost_tuned_cv_*.csv/json` |
 | RF and XGBoost calibration/uncertainty diagnostics | `reports/calibration/` |
-| Local calibrated candidates | `models/fraud_rf_sigmoid_calibrated.joblib`, `models/fraud_xgb_sigmoid_calibrated.joblib` |
+| Local calibrated candidates | **champion** `models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib`, **challenger** `models/fraud_random_forest_equal_budget_sigmoid_calibrated.joblib` (the November `fraud_*_sigmoid_calibrated.joblib` pair is superseded and is **not** the champion) |
 | Reproducible benchmark | `src/benchmarking/benchmark_models.py` |
 | Corrected pairwise statistical analysis | `src/statistics/analyze_benchmark.py` |
 | Statistical report and full comparison table | `reports/statistics/benchmark_statistical_analysis.md`, `benchmark_pairwise_tests.csv` |
@@ -70,7 +70,7 @@
 
 The repeated-CV report uses a corrected paired t-test for the shared folds, Holm adjustment across the 10 candidate pairs per metric, and Bonferroni simultaneous confidence intervals. The primary metric is PR-AUC. The RF–XGBoost PR-AUC difference is not significant after correction (difference +0.0067, Holm-adjusted p=1.00; corrected interval includes zero), so neither should be declared statistically superior from this run. The report and full CSV contain the assumptions and secondary exploratory metrics.
 
-The local MLflow experiment contains five initial benchmark runs and two additional threshold-sensitivity runs. Two calibrated artifact versions are now registered locally: `FinTech-Fraud-Random-Forest-Candidate` v1 and `FinTech-Fraud-Xgboost-Candidate` v1. Both are tagged `provisional-not-promoted`; neither has an alias or production stage.
+The local MLflow experiment contains five initial benchmark runs and two additional threshold-sensitivity runs. Two model names are registered locally, each with two versions. **Version 1 of both is the November registration, carries no metrics and is not the champion.** The current state is `FinTech-Fraud-Xgboost-Candidate` **v2** under the alias `champion-candidate` and `FinTech-Fraud-Random-Forest-Candidate` **v2** under `challenger`, both from the equal-budget calibrated artefacts. No version carries a production stage, and the aliases authorise integration and load testing only — not production.
 
 The repeated 5-fold × 3-repeat threshold sensitivity is exploratory. At probability threshold 0.5 and no review, mean missed frauds are 70.3 for XGBoost versus 111.0 for RF. At 1% review they are 46.0 versus 49.3; at 5% they are 45.0 versus 44.0. Thus XGBoost has a small-recall advantage at low review capacity, while results are close or slightly favor RF at higher capacity. A paired repeated-CV comparison with Nadeau–Bengio correction and Holm adjustment is in `reports/threshold_analysis/threshold_scenario_statistical_analysis.md` (**⚠️ superseded**, same reason). At 0% review, XGBoost has 8.1 fewer missed frauds per fold on average than RF (Holm p=0.0008), alongside 7.9 more automatic false flags per 100k (Holm p=0.0116). At 1–10% review, missed-fraud differences are not significant after correction. These exploratory scenarios do not establish a production champion; review capacities are illustrative and the final independent evaluation remains outstanding.
 
