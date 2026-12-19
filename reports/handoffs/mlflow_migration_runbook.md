@@ -90,10 +90,10 @@ print("uri:", mlflow.get_tracking_uri())
 df = mlflow.search_runs(experiment_names=["FinTech-Fraud-Classification"], output_format="pandas")
 print("runs:", len(df), "| duplicate names:", (df["tags.mlflow.runName"].value_counts() > 1).sum())
 mv = c.get_model_version_by_alias("FinTech-Fraud-Xgboost-Candidate", "champion-candidate")
-print("champion version on the server:", mv.version)
+print("champion version on the server:", mv.version)  # read it, then pin it; see section 6
 F = [f"V{i}" for i in range(1, 29)] + ["Amount"]
 X = pd.read_csv("datasets/creditcard.csv", nrows=400)[F].astype("float64")
-a = mlflow.sklearn.load_model("models:/FinTech-Fraud-Xgboost-Candidate@champion-candidate").predict_proba(X)[:, 1]
+a = mlflow.sklearn.load_model(f"models:/FinTech-Fraud-Xgboost-Candidate/{mv.version}").predict_proba(X)[:, 1]
 b = joblib.load("models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib").predict_proba(X)[:, 1]
 print("server model matches local artefact:", np.allclose(a, b))
 '@
@@ -102,20 +102,44 @@ print("server model matches local artefact:", np.allclose(a, b))
 The last line is the one that matters. A registry entry that loads is not the same as a
 registry entry that returns the right model.
 
+This snippet needs the dataset, so it only runs here. The equivalent check that runs
+anywhere, including from a fresh clone and on the platform side, is:
+
+```bash
+python src/evaluation/champion_fingerprint.py --check models:/FinTech-Fraud-Xgboost-Candidate/<version>
+```
+
+It needs only `examples/sample_transactions.jsonl` and
+`reports/handoffs/champion_fingerprint.json`, both committed — no dataset, no `.joblib`.
+
 **Expected locally today, for comparison:** 24 runs, no duplicate names, champion v2,
 match `True`.
 
 ## 6. Version numbers will differ
 
-The shared registry assigns its own numbers; the local v2 may be v1 on the server. **This
-is why the alias exists.** Hand MLOps the alias, never the number:
+The shared registry assigns its own numbers; the local v2 may be v1 on the server. The
+deployment therefore **pins the version the server assigns**:
 
 ```
-models:/FinTech-Fraud-Xgboost-Candidate@champion-candidate
+models:/FinTech-Fraud-Xgboost-Candidate/<version>
 ```
 
-Record the new version number in `reports/handoffs/mlflow_registry_state.json` once it is
-known, and tell MLOps the alias is the contract.
+**Hand MLOps the version number, not the alias.** An immutable version cannot be
+repointed; an alias can, silently, and a service holding an alias would follow it. The
+`champion-candidate` alias stays as a local / integration marker only, and **no
+`champion` or `production` alias is created on the shared server** — the backend would
+read it as approved for production.
+
+Because the number alone proves nothing after a migration, identity is confirmed by
+prediction fingerprint, not by the number:
+
+```bash
+python src/evaluation/champion_fingerprint.py --check models:/FinTech-Fraud-Xgboost-Candidate/<version>
+```
+
+Record the new version number and `run_id` in
+`reports/handoffs/mlflow_registry_state.json` once known, and hand MLOps the version plus
+the fingerprint check result.
 
 ## 7. What the alias does not mean
 

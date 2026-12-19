@@ -134,8 +134,8 @@ out-of-fold predictions). It is reproducible with
 **Champion: calibrated XGBoost**, equal-budget tuned.
 
 ```
-models:/FinTech-Fraud-Xgboost-Candidate@champion-candidate     (version 2)
-models:/FinTech-Fraud-Random-Forest-Candidate@challenger       (version 2)
+FinTech-Fraud-Xgboost-Candidate        local version 2, local alias champion-candidate
+FinTech-Fraud-Random-Forest-Candidate  local version 2, local alias challenger
 ```
 
 > **Please re-pull.** Version 1 of both names was registered on 27 November from an
@@ -143,8 +143,15 @@ models:/FinTech-Fraud-Random-Forest-Candidate@challenger       (version 2)
 > rests on the equal-budget tuning of 18 December, which is version 2. A load test
 > against v1 would have exercised the wrong model.
 
-Use the **alias**, not the version number, so a later re-registration does not break your
-configuration.
+**Deployments load a pinned version, not an alias** — `models:/<name>/<version>`. An
+alias can be repointed at another version without the service noticing. The
+`champion-candidate` alias is a local / integration marker, and no `champion` or
+`production` alias is to be created on the shared server.
+
+**Version 2 is local numbering**, belonging to this project's SQLite registry. It restarts
+on the shared server, so it must not be hard-coded. The version to deploy is communicated
+after re-registration and confirmed with
+`python src/evaluation/champion_fingerprint.py --check <uri>` (return code 0).
 
 What the alias means, precisely:
 
