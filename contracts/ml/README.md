@@ -63,15 +63,51 @@ schema records when the current copy was made.
 
 ## Which model answers these requests
 
-Load tests should exercise the **champion candidate**, registered in MLflow as:
+Load tests should exercise the **champion candidate**: the registered model named
 
 ```
-models:/FinTech-Fraud-Xgboost-Candidate@champion-candidate     (version 2)
+FinTech-Fraud-Xgboost-Candidate
 ```
 
-Use the **alias**, not the version number. Version 1 is an earlier November artefact that
-carries no metrics and is **not** the champion.
+**Load a pinned version, never an alias.**
 
-The alias means *this is the model the benchmark selected — use it for integration and
-load testing*. It does **not** mean production approval: the independent final evaluation
-has not been run and no business threshold has been agreed with the risk team.
+```
+models:/FinTech-Fraud-Xgboost-Candidate/<version>
+```
+
+Deployments and load tests resolve an immutable version number, agreed for that
+deployment. An alias can be repointed at another version without the service noticing; a
+version number cannot. This is a deployment decision taken with DevOps, and it overrides
+any earlier guidance in this repository that said to follow the alias.
+
+The alias `champion-candidate` remains useful as a **local / integration marker** inside
+the research environment. It is not a deployment target, and **no `champion` or
+`production` alias is to be created on the shared server** — the backend would read it as
+a model approved for production, which this model is not.
+
+### Which version number?
+
+In the local SQLite registry of the research repository the champion is **version 2**.
+That number is **local numbering only**: MLflow version numbers belong to a registry, not
+to a model, and they restart from 1 when the models are re-registered against the shared
+server. Do not hard-code 2, and do not assume it survives the migration. The version to
+deploy will be communicated after the re-registration, together with its `run_id`.
+
+### Confirming you pulled the right model
+
+Version numbers do not travel, so identity is confirmed by prediction fingerprint. From a
+fresh clone (no dataset and no `.joblib` needed — only this repository's 200 payloads and
+the committed reference):
+
+```bash
+python src/evaluation/champion_fingerprint.py --check models:/FinTech-Fraud-Xgboost-Candidate/<version>
+```
+
+Return code `0` and `MATCH` mean the deployed model answers identically to the selected
+champion on the 200 published payloads. **Anything else: do not load-test it.**
+
+### What "champion candidate" does not mean
+
+It means *this is the model the benchmark selected — use it for integration and load
+testing*. It does **not** mean production approval: the independent final evaluation has
+not been run and no business threshold has been agreed with the risk team.
