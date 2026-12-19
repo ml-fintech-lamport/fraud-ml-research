@@ -12,8 +12,8 @@ From the repository root, after activating `.venv`:
 
 ```powershell
 python -m pip install -r requirements.txt
-$env:ML_MODEL_PATH = "models/fraud_xgb_sigmoid_calibrated.joblib"
-$env:ML_MODEL_VERSION = "xgboost-calibrated-candidate"
+$env:ML_MODEL_PATH = "models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib"
+$env:ML_MODEL_VERSION = "xgboost-equal-budget-sigmoid-v2"
 $env:ML_PREDICTION_THRESHOLD = "0.5"
 $env:ML_INFERENCE_THREADS = "1"
 uvicorn src.service.app:app --host 127.0.0.1 --port 8000
@@ -51,7 +51,7 @@ Expected response shape:
   "prediction": 0,
   "probability": 0.0123,
   "uncertainty": 0.0045,
-  "model_version": "xgboost-calibrated-candidate",
+  "model_version": "xgboost-equal-budget-sigmoid-v2",
   "inference_ms": 3
 }
 ```
@@ -71,7 +71,7 @@ Values above illustrate the format only; actual outputs vary. `probability` is t
 2. The backend must supply all 29 model features. Customer IDs, merchant, card details, and `Time` are not currently model inputs.
 3. Use `transaction_id` for correlation; do not send sensitive customer data unless the contract is deliberately revised.
 4. Risk-management consumes the score and applies business rules; it should handle timeout, 422 validation, and 5xx responses.
-5. `ML_INFERENCE_THREADS` defaults to 1. A pickled tree ensemble carries the `n_jobs` it was trained with, and on a one-row request that costs more in thread dispatch than it saves: the Random Forest candidate measures 250 ms per request with the pickled `n_jobs=4` against 89 ms single-threaded (`reports/evaluation/inference_latency.json`). Keep it at 1 unless the service is changed to score batches.
+5. `ML_INFERENCE_THREADS` defaults to 1. A pickled tree ensemble carries the `n_jobs` it was trained with, and on a one-row request that costs more in thread dispatch than it saves: the Random Forest challenger measures 314 ms per request with the pickled `n_jobs=4` against 120 ms single-threaded, while the XGBoost champion is unaffected (60.91 ms against 60.89 ms) (`reports/evaluation/inference_latency.json`). Keep it at 1 unless the service is changed to score batches.
 6. `ML_MODEL_VERSION` is currently configured by environment. When MLflow registry serving is connected, source the promoted version from the registry rather than assuming this local filename.
 
 ## Limits of this first service version

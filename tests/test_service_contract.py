@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 FEATURES = [f"V{i}" for i in range(1, 29)] + ["Amount"]
 EXAMPLE_REQUEST = ROOT / "examples" / "predict_request.v1.json"
-MODEL_ARTIFACT = ROOT / "models" / "fraud_xgb_sigmoid_calibrated.joblib"
+MODEL_ARTIFACT = ROOT / "models" / "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib"
 
 pytestmark = pytest.mark.skipif(
     not MODEL_ARTIFACT.is_file(),

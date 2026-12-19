@@ -19,7 +19,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, H
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FEATURES = [f"V{i}" for i in range(1, 29)] + ["Amount"]
-DEFAULT_MODEL = PROJECT_ROOT / "models" / "fraud_xgb_sigmoid_calibrated.joblib"
+DEFAULT_MODEL = PROJECT_ROOT / "models" / "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib"
 
 REGISTRY = CollectorRegistry()
 PREDICT_REQUESTS = Counter(

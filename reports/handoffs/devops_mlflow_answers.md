@@ -60,7 +60,7 @@ Fixed, and verified:
 | Internal `MLmodel` paths | 4 files corrected |
 | Every run's artifact directory resolves | **23/23**, 0 missing |
 | Champion and challenger reload from their aliases | identical to local artefacts, max diff **0.0** |
-| Service contract tests | 9 passed |
+| Service contract tests | 26 passed |
 
 **The store is now self-contained**: `mlflow.db` and `mlruns/` sit in the same folder and
 agree. You can copy them as a pair.
@@ -154,23 +154,55 @@ What the alias means, precisely:
   no business threshold has been agreed with the risk team. That is why the alias says
   *candidate* and no stage is set.
 
-**Checks I ran before telling you it is ready:**
+### A defect I found while validating this, and fixed
+
+The wrong-candidate problem was not only in the registry. The **service itself still
+defaulted to the November artefact**: `src/service/app.py` had
+
+```
+DEFAULT_MODEL = models/fraud_xgb_sigmoid_calibrated.joblib      # November, NOT the champion
+```
+
+So a load test that started the service without setting `ML_MODEL_PATH` — the obvious
+way to start it — would have scored traffic with a model that was never selected, and
+every response would have looked perfectly healthy. The same wrong artefact was being
+measured by the latency benchmark, which is why the figures I sent earlier described a
+model nobody intends to serve.
+
+Fixed in this handoff: the serving default, the latency benchmark, the contract tests and
+the documented `ML_MODEL_PATH` examples all now point at
+`models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib`, the artefact behind
+version 2. **You no longer have to set `ML_MODEL_PATH` to get the right model** — the
+default is now correct. Setting it explicitly is still good practice.
+
+**Checks I re-ran today, 19 December, after that fix:**
 
 | Check | Result |
 |---|---|
-| Reload from the alias and compare against the local artefact | identical, max difference **0.0** |
-| 200 sample requests against the running FastAPI service | **200/200 → HTTP 200** |
-| Responses against `predict.response.v1.json` | all conform |
-| Service contract test suite | 9 passed |
-| Latency, single row, `n_jobs=1` | median **61 ms**, p95 **77 ms** |
+| Alias resolves | `champion-candidate` → **version 2**, run `5278043c` |
+| Registry model vs local champion artefact, 200 payloads | identical, max difference **0.0** |
+| Which artefact the service loads by default | `fraud_xgboost_equal_budget_sigmoid_calibrated.joblib` ✅ |
+| **Served service vs registry champion, 200 payloads** | identical, max difference **0.0** |
+| 200 sample requests through the service | **200/200 → HTTP 200** |
+| `/health`, `/ready` | 200 |
+| Service contract test suite | **26 passed** |
+| Latency, champion, single row, `n_jobs=1` | median **60.9 ms**, p95 **66.8 ms**, p99 **90.5 ms** |
+| Champion artefact size / batch-1000 throughput | 0.67 MB / **27 300 rows/s** |
+
+The important line is the fourth: what the service answers and what the registry holds
+are now the same numbers, so a load test against the service is a load test of the
+champion.
 
 Latency was measured on a developer laptop. **Do not turn it into an SLO** — re-measure
-in the platform, as we agreed.
+in the platform, as we agreed. Load time is the one figure I would ignore entirely: it
+moved between 0.07 s and 1.72 s across runs purely on filesystem cache.
 
 One serving detail that matters for load tests: the artefacts were trained with
 `n_jobs=4`, and a pickled estimator carries that into serving. On a one-row request the
-ensemble then spends most of its time dispatching threads — 250 ms against 89 ms
-single-threaded for Random Forest. The service sets threads explicitly via
+ensemble then spends most of its time dispatching threads — 314 ms against 120 ms
+single-threaded for the Random Forest challenger. The XGBoost champion is almost
+indifferent to the setting (60.91 ms as pickled against 60.89 ms at one thread), so for
+the champion this is a challenger-only concern. The service sets threads explicitly via
 **`ML_INFERENCE_THREADS`** (default `1`). Leave it at 1 unless the service is changed to
 score batches.
 
@@ -198,7 +230,7 @@ validation bounds, and the service must not reject a value for falling outside t
 The procedure is written and the prerequisites are verified:
 **`reports/handoffs/mlflow_migration_runbook.md`**.
 
-All eight logging/registration scripts read `MLFLOW_TRACKING_URI` and fall back to the
+All nine logging/registration scripts (seven `log_*`, two `register_*`) read `MLFLOW_TRACKING_URI` and fall back to the
 local SQLite file when it is unset, so switching to the shared server is one environment
 variable and nothing else. I tested both directions.
 

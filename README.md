@@ -257,8 +257,8 @@ The current evidence and provisional RF/XGBoost shortlist are in `reports/model_
 The FastAPI service exposes `/predict`, `/health`, `/ready` and `/metrics`. See `docs/inference-service.md` and `contracts/ml/` for payload details. Start a local candidate with:
 
 ```powershell
-$env:ML_MODEL_PATH = "models/fraud_xgb_sigmoid_calibrated.joblib"
-$env:ML_MODEL_VERSION = "xgboost-calibrated-candidate"
+$env:ML_MODEL_PATH = "models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib"
+$env:ML_MODEL_VERSION = "xgboost-equal-budget-sigmoid-v2"
 $env:ML_PREDICTION_THRESHOLD = "0.5"
 $env:ML_INFERENCE_THREADS = "1"
 uvicorn src.service.app:app --host 127.0.0.1 --port 8000

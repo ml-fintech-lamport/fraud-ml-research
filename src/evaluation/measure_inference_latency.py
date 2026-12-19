@@ -42,9 +42,12 @@ DATA_PATH = ROOT / "datasets" / "creditcard.csv"
 REPORT_DIR = ROOT / "reports" / "evaluation"
 FEATURES = [f"V{i}" for i in range(1, 29)] + ["Amount"]
 
+# The champion and challenger are the equal-budget artefacts registered as version 2
+# (aliases champion-candidate / challenger). The November artefacts measured previously
+# are NOT the champion; measuring them produced latency figures for a model nobody serves.
 CANDIDATES = {
-    "random_forest_sigmoid_calibrated": ROOT / "models" / "fraud_rf_sigmoid_calibrated.joblib",
-    "xgboost_sigmoid_calibrated": ROOT / "models" / "fraud_xgb_sigmoid_calibrated.joblib",
+    "xgboost_equal_budget_sigmoid_calibrated_CHAMPION": ROOT / "models" / "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib",
+    "random_forest_equal_budget_sigmoid_calibrated_CHALLENGER": ROOT / "models" / "fraud_random_forest_equal_budget_sigmoid_calibrated.joblib",
 }
 WARMUP = 20
 SINGLE_ROW_REPEATS = 300
