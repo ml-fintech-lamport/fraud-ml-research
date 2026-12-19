@@ -137,7 +137,46 @@ l'alias. Un seul garde-fou à tenir : **que personne ne crée un alias nommé `c
 le serveur partagé** — le backend croirait lire un modèle validé pour la production, ce
 qu'il n'est pas.
 
-Pour mémoire, l'état local actuel, que tu retrouveras renuméroté chez toi :
+### Ce que je peux te donner tout de suite, malgré la renumérotation
+
+Tu attends « nom, version, run_id » après réinscription. Le nom, je l'ai ; la version et
+le `run_id`, **personne ne les a encore** — mais ils ne sont pas ce dont tu as réellement
+besoin, et je peux te donner mieux dès maintenant.
+
+Un numéro de version et un `run_id` sont des propriétés **d'un registre**, pas d'un
+modèle. Ils ne te disent pas que le modèle déployé est celui qui a été retenu : c'est
+exactement par là que le défaut précédent est passé. Trois choses, elles, survivent à
+n'importe quelle migration :
+
+| Invariant | Valeur |
+|---|---|
+| Nom enregistré | `FinTech-Fraud-Xgboost-Candidate` |
+| sha256 de l'artefact | `1fe0c5f92cef2383f88a5228faeffb4bcce1039d3bf640e20c1fb3237434d4ac` |
+| **Empreinte de prédiction** | `193686abac12bcd915544cb8c538fbee8dbe08bf8ab036860768317a4e421e83` |
+
+La troisième est la bonne : c'est le sha256 des 200 probabilités produites sur les
+payloads que je t'ai livrés. **Elle tient même quand MLflow re-sérialise le modèle en
+skops** — les octets changent, la réponse non. Deux artefacts qui répondent à l'identique
+sur 200 entrées connues sont le même modèle.
+
+Outil livré : `src/evaluation/champion_fingerprint.py`. Dès que ta version existe :
+
+```bash
+python src/evaluation/champion_fingerprint.py --check models:/FinTech-Fraud-Xgboost-Candidate/<ta_version>
+```
+
+Code retour **0** si c'est le champion, **1** sinon — scriptable en CI. Je l'ai vérifié
+dans les deux sens : il valide le champion chargé depuis le registre, et il **rejette**
+l'artefact de novembre. Tu n'as donc plus besoin de me faire confiance sur un numéro.
+
+> **Une question qui conditionne ta renumérotation.** Tu pars du principe que les numéros
+> repartiront de zéro. C'est vrai **si on rejoue les scripts de journalisation** contre ton
+> serveur. Mais le store local est désormais autonome : si tu préfères **copier
+> `mlflow.db` et `mlruns/` ensemble**, les `run_id` et les numéros de version sont
+> **conservés** — et la v2 reste la v2. Les deux marchent ; dis-moi laquelle tu veux, parce
+> que le choix change ce que je t'envoie ensuite.
+
+Pour mémoire, l'état local actuel :
 
 | Rôle | Modèle | Version locale | Artefact |
 |---|---|---|---|
