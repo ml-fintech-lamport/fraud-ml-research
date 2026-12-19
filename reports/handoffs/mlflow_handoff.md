@@ -38,7 +38,7 @@
 | Threshold / review sensitivity analysis | ⚠️ **superseded** — `reports/threshold_analysis/threshold_review_analysis.md` (November configurations, disagreement-score queue) |
 | Review routing, current | `reports/uncertainty/conformal_review_routing_findings.md` — champion out-of-fold predictions, conformal routing |
 | MLflow logger for threshold scenarios | `src/statistics/log_threshold_sensitivity_mlflow.py` |
-| Candidate model versions in local registry | `src/statistics/register_champion_candidate.py` (⚠️ `register_candidate_models.py` registers the superseded November artefacts and now refuses to run without `--force`) |
+| Candidate model versions in local registry | `src/statistics/register_champion_candidate.py` (⚠️ the superseded `register_candidate_models.py`, which registered the November artefacts, has been removed) |
 | Service contract and examples | `contracts/ml/`, `docs/inference-service.md` |
 
 ## Fields to log in MLflow

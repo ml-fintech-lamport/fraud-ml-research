@@ -62,7 +62,71 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Place the dataset at `datasets/creditcard.csv`. The raw file is excluded from Git because of its size. Do not commit `.venv` or local model artifacts.
+Do not commit `.venv` or local model artifacts.
+
+## Obtain the dataset
+
+The raw file is **excluded from Git** on purpose (size, and it is not ours to redistribute).
+Every reproduction step below needs it present at `datasets/creditcard.csv`.
+
+| | |
+|---|---|
+| **Dataset** | Credit Card Fraud Detection |
+| **Provider** | Machine Learning Group, Université Libre de Bruxelles (ULB) |
+| **Source** | <https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud> |
+| **Licence** | Database Contents License (DbCL) v1.0 — <https://opendatacommons.org/licenses/dbcl/1-0/> |
+| **Content** | Anonymised card transactions by European cardholders, September 2013. `V1`–`V28` are PCA components the provider does not disclose; `Time`, `Amount` and `Class` are raw. |
+
+### Download
+
+With the [Kaggle CLI](https://github.com/Kaggle/kaggle-api) (needs a Kaggle account and an
+API token at `~/.kaggle/kaggle.json`):
+
+```powershell
+pip install kaggle
+kaggle datasets download -d mlg-ulb/creditcardfraud -p datasets --unzip
+```
+
+Or download the archive manually from the page above and extract `creditcard.csv` into
+`datasets/`.
+
+### Verify what you got
+
+The scripts assume this exact shape; check it before running a 15-minute benchmark on the
+wrong file:
+
+```powershell
+python -c "import pandas as pd; d = pd.read_csv('datasets/creditcard.csv'); print(d.shape, int(d.Class.sum()), list(d.columns[:3]), list(d.columns[-2:]))"
+```
+
+Expected: **284807 rows × 31 columns**, **492 fraud rows** (0.173 %), columns starting
+`Time, V1, V2` and ending `Amount, Class`.
+
+### Licence and citation
+
+The DbCL v1.0 governs the *contents* of the database and incorporates the Open Database
+License (ODbL) v1.0 by reference, whose terms its section 2.2 requires you to comply with.
+In practice, for this project: **keep the file out of Git, do not redistribute it, and cite
+the source.**
+
+The provider asks that work using the data cite:
+
+> A. Dal Pozzolo, O. Caelen, R. A. Johnson and G. Bontempi. *Calibrating Probability with
+> Undersampling for Unbalanced Classification.* IEEE Symposium Series on Computational
+> Intelligence (SSCI), Cape Town, 2015, pp. 159–166. DOI
+> [10.1109/SSCI.2015.33](https://doi.org/10.1109/SSCI.2015.33)
+
+> **Note.** The licence field above is the one published on the dataset's Kaggle data card.
+> Kaggle serves that page only to a browser, so it could not be re-read automatically when
+> this section was written — confirm it on the page before redistributing anything derived
+> from the data.
+
+### What we do not use
+
+`Time` is dropped before training. It counts seconds from the first transaction of a single
+48-hour capture, so it encodes a row's position in that capture rather than anything that
+transfers to live traffic. The model consumes `V1`–`V28` and `Amount` only — see
+`contracts/ml/feature_schema.json`.
 
 ## Reproduce the five-model benchmark
 
@@ -234,13 +298,22 @@ python src/statistics/log_threshold_sensitivity_mlflow.py
 
 The first command performs calibrated 5-fold × 3-repeat sensitivity analysis and took about 15 minutes in the current environment. It writes out-of-fold scores and a threshold grid to `reports/threshold_analysis/`. The second adds two exploratory runs to the local MLflow experiment. Neither command selects or promotes a production threshold or model.
 
-To log the two calibrated artifacts as versioned, non-promoted candidates in the local Model Registry, run:
+To register the champion and challenger in the local Model Registry, run:
 
 ```powershell
-python src/statistics/register_candidate_models.py
+python src/statistics/register_champion_candidate.py
 ```
 
-The command creates or reuses candidate versions with input signatures. It assigns no production alias or stage. The local SQLite registry is for this project environment; DevOps must configure the shared tracking/registry service for team use.
+This registers the **equal-budget calibrated artefacts** behind the aliases
+`champion-candidate` (XGBoost) and `challenger` (Random Forest), with input signatures. It
+assigns no production alias or stage.
+
+> A superseded script, `register_candidate_models.py`, registered the November artefacts
+> instead and was **removed** — registering those against a shared server would publish a
+> model that was never selected. Recover it from Git history if you need to inspect how the
+> November versions were produced.
+
+The local SQLite registry is for this project environment; DevOps must configure the shared tracking/registry service for team use.
 
 ### Requested rank-test supplement and threshold policy trade-offs
 
