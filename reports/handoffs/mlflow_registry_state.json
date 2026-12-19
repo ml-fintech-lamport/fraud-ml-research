@@ -1,5 +1,5 @@
 {
-  "tracking_uri_local": "sqlite:///C:/Users/Usuario/Desktop/FinTech-ML-Claude/mlflow.db",
+  "tracking_uri_local": "sqlite:///<repo>/mlflow.db",
   "experiment": "FinTech-Fraud-Classification",
   "registered": [
     {

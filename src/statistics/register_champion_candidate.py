@@ -98,9 +98,12 @@ CANDIDATES = [
 
 # Pinned so the shared server rebuilds the same environment. Kept in step with
 # requirements.txt by hand; the registry is where DevOps reads these from.
+# skops is REQUIRED, not optional: mlflow.sklearn serialises this estimator to
+# model.skops, so a runtime without skops cannot load the model it just published.
+# Keep this list in step with requirements-serving.txt.
 PIP_REQUIREMENTS = [
-    "mlflow==3.18.0", "scikit-learn==1.9.1", "xgboost==3.4.1",
-    "numpy==2.5.5", "pandas==3.1.1", "scipy==1.18.1", "joblib",
+    "mlflow==3.18.0", "skops==0.16.0", "scikit-learn==1.9.1", "xgboost==3.4.1",
+    "numpy==2.5.5", "pandas==3.1.1", "scipy==1.18.1", "joblib==1.6.0",
 ]
 
 

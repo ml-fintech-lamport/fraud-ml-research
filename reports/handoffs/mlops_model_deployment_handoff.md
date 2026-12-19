@@ -10,8 +10,12 @@ L’ingénieur ML fournit les modèles candidats, leur contrat et leurs résulta
 - Les analyses statistiques sont produites : comparaisons corrigées pour plis répétés, tests Friedman/Wilcoxon demandés (avec leurs limites documentées), correction de Holm, intervalles de confiance et tailles d’effet.
 - RF et XGBoost ont des artefacts calibrés candidats, ainsi que des analyses de seuil et d’incertitude.
 - Les deux candidats existent en versions locales MLflow :
-  - `FinTech-Fraud-Random-Forest-Candidate`, version locale 1;
-  - `FinTech-Fraud-Xgboost-Candidate`, version locale 1.
+  - `FinTech-Fraud-Random-Forest-Candidate`, version locale 2, alias local `challenger`;
+  - `FinTech-Fraud-Xgboost-Candidate`, version locale 2, alias local `champion-candidate`.
+- ⚠️ **Ces numéros sont une numérotation locale** du registre SQLite de ce projet. Ils
+  repartiront de zéro après ré-enregistrement sur le serveur MLflow partagé. Ne pas les
+  écrire en dur : la version à déployer sera communiquée après le rejeu, et vérifiée avec
+  `python src/evaluation/champion_fingerprint.py --check <uri>`.
 - Ils sont provisoires, sans alias de production et sans décision de champion. Le test de référence a déjà été consulté pour des diagnostics; les résultats actuels ne sont pas une évaluation finale indépendante.
 - Le code FastAPI est présent dans `src/service/app.py`. Il charge actuellement un fichier local `.joblib` au démarrage. Le passage à une URI MLflow partagée dépendra de la mise à disposition de l’instance par DevOps et de l’accès aux artefacts.
 - L’état d’installation et de validation du service dans l’environnement de déploiement doit être confirmé; la présence du code ne prouve pas que le conteneur et l’intégration bout en bout fonctionnent.
@@ -49,7 +53,9 @@ Le backend a confirmé qu’il utilisera un simulateur qui transmet les lignes d
 ## Tâches attendues de MLOps
 
 1. Convenir avec le backend de l’URL réseau du service, du format exact de requête/réponse, des timeouts et du traitement des erreurs (`422`, `5xx`, timeout/indisponibilité).
-2. Récupérer l’artefact candidat depuis la source convenue : initialement le fichier `.joblib` fourni pour la démo, puis l’URI de la version enregistrée dans l’instance MLflow partagée lorsque DevOps l’aura livrée. Ne pas supposer que la version locale 1 aura le même numéro dans le registre partagé.
+2. Récupérer l’artefact candidat depuis la source convenue : initialement le fichier `.joblib` fourni pour la démo, puis l’URI de la version enregistrée dans l’instance MLflow partagée lorsque DevOps l’aura livrée. Ne pas supposer que la version locale 2 aura le même numéro dans le registre partagé : la
+numérotation repart de zéro sur un nouveau serveur. Charger une **version épinglée**
+(`models:/<nom>/<version>`), jamais un alias; l'alias ne vaut que comme repère local.
 3. Charger le modèle une fois au démarrage du service et exposer `model_version` de façon fidèle à l’artefact réellement chargé.
 4. Construire/mettre à jour l’image du service FastAPI et documenter sa configuration (source du modèle, seuil technique provisoire, ports et dépendances). Ne pas embarquer de secrets dans l’image.
 5. Vérifier les probes : `GET /health` pour la vie du processus et `GET /ready` pour confirmer qu’un modèle est chargé.

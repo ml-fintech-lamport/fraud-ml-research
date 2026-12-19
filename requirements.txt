@@ -18,10 +18,11 @@ imbalanced-learn==0.14.2
 # umap-learn pulls in numba and llvmlite; PCA and t-SNE come from scikit-learn.
 umap-learn==0.6.1
 
-fastapi
-uvicorn[standard]
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
 prometheus-client==0.26.0
-joblib
+joblib==1.6.0
 
 # Service contract tests (tests/). httpx backs fastapi.testclient.
 pytest==9.2.0

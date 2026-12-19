@@ -22,9 +22,16 @@ Le code ML utilise MLflow pour écrire et relire les expériences. Le DevOps fou
 - Les scénarios seuil/revue et leur frontière de Pareto sont dans `reports/threshold_analysis/`.
 - ⚠️ `reports/threshold_analysis/` est **périmé** : calculé avec les configurations de novembre, pas le champion, et file de revue triée par le score de désaccord. Lire `reports/uncertainty/conformal_review_routing_findings.md` à la place.
 - Deux artefacts calibrés ont été enregistrés comme **candidats locaux** dans le registre :
-  - `FinTech-Fraud-Random-Forest-Candidate`, version 1;
-  - `FinTech-Fraud-Xgboost-Candidate`, version 1.
-- Aucun candidat n’a d’alias de production et aucun champion n’a été déclaré.
+  - `FinTech-Fraud-Random-Forest-Candidate`, version locale 2, alias local `challenger`;
+  - `FinTech-Fraud-Xgboost-Candidate`, version locale 2, alias local `champion-candidate`.
+- ⚠️ **Numérotation locale**, propre au registre SQLite de ce projet : elle repartira de
+  zéro sur le serveur partagé. La version à déployer sera donnée après le rejeu des
+  scripts, et vérifiée avec `champion_fingerprint.py --check`.
+- Le champion a été **sélectionné** (voir `reports/model_selection/champion_decision.md`),
+  mais il reste un **candidat** : aucun alias de production ni stage n'existe, et
+  l'évaluation finale indépendante n'a pas été exécutée. L'alias `champion-candidate` est
+  un repère local; aucun alias `champion` ou `production` ne doit être créé sur le serveur
+  partagé.
 - Pour l’instant, le tracking URI utilise la base SQLite locale `mlflow.db`; les artefacts et le registre sont donc liés à l’environnement du projet, pas à un serveur d’équipe.
 - Le contrat d’inférence v1 prend `V1`–`V28` et `Amount`. `Class` reste une étiquette d’évaluation et n’est jamais envoyée au service `/predict`.
 
