@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraud-platform.internal/schemas/ml/predict.response.v1.json",
+  "title": "PredictResponse",
+  "type": "object",
+  "required": ["transaction_id", "prediction", "probability", "uncertainty", "model_version", "inference_ms"],
+  "properties": {
+    "transaction_id": {"type": "string"},
+    "prediction": {"type": "integer", "enum": [0, 1], "description": "0 = legitimate, 1 = fraud"},
+    "probability": {"type": "number", "minimum": 0, "maximum": 1, "description": "Calibrated probability of fraud"},
+    "uncertainty": {"type": "number", "minimum": 0, "maximum": 1, "description": "Ensemble disagreement score; not probability of error"},
+    "model_version": {"type": "string"},
+    "inference_ms": {"type": "integer", "minimum": 0}
+  },
+  "additionalProperties": false
+}

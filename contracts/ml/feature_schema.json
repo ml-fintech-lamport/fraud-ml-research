@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ml-fintech-lamport/contracts/ml/feature_schema.json",
+  "title": "FraudModelFeatureContract",
+  "version": "v1",
+  "generated_at_utc": "2026-12-18T20:42:16.217562+00:00",
+  "summary": "The feature contract for the fraud classification model. The model consumes exactly 29 numeric features: V1 to V28 and Amount, IN THAT ORDER. `Time` is present in the source dataset but is NOT a model input.",
+  "feature_order": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "feature_count": 29,
+  "excluded_from_model": {
+    "Time": "Seconds elapsed since the first transaction in the source dataset. Excluded: it encodes the position of a row inside one 48-hour capture and does not generalise to live traffic.",
+    "Class": "The label. Never part of a request."
+  },
+  "type": "object",
+  "required": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "V1": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -23.984747,
+      "observed_max": 2.314459,
+      "observed_mean": -0.588072
+    },
+    "V2": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -19.220336,
+      "observed_max": 16.697832,
+      "observed_mean": 0.385911
+    },
+    "V3": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -23.553933,
+      "observed_max": 2.580577,
+      "observed_mean": -0.794895
+    },
+    "V4": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -3.411676,
+      "observed_max": 9.584969,
+      "observed_mean": 0.406976
+    },
+    "V5": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -16.230439,
+      "observed_max": 6.198304,
+      "observed_mean": -0.551502
+    },
+    "V6": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -6.406267,
+      "observed_max": 5.139428,
+      "observed_mean": -0.173814
+    },
+    "V7": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -33.239328,
+      "observed_max": 9.08958,
+      "observed_mean": -0.637047
+    },
+    "V8": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -21.560039,
+      "observed_max": 14.116002,
+      "observed_mean": -0.227143
+    },
+    "V9": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -10.842526,
+      "observed_max": 4.263788,
+      "observed_mean": -0.213615
+    },
+    "V10": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -20.949192,
+      "observed_max": 5.944014,
+      "observed_mean": -0.538236
+    },
+    "V11": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -2.415581,
+      "observed_max": 8.621255,
+      "observed_mean": 0.313393
+    },
+    "V12": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -18.683715,
+      "observed_max": 2.327311,
+      "observed_mean": -0.49728
+    },
+    "V13": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -2.393715,
+      "observed_max": 2.972821,
+      "observed_mean": -0.107982
+    },
+    "V14": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -15.297656,
+      "observed_max": 5.23126,
+      "observed_mean": -0.517794
+    },
+    "V15": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -3.098805,
+      "observed_max": 2.52023,
+      "observed_mean": 0.002833
+    },
+    "V16": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -12.105602,
+      "observed_max": 1.573002,
+      "observed_mean": -0.397157
+    },
+    "V17": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -21.585152,
+      "observed_max": 3.032805,
+      "observed_mean": -0.639891
+    },
+    "V18": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -9.090892,
+      "observed_max": 2.134609,
+      "observed_mean": -0.311476
+    },
+    "V19": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -2.938925,
+      "observed_max": 3.379713,
+      "observed_mean": -0.013334
+    },
+    "V20": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -5.225083,
+      "observed_max": 11.418915,
+      "observed_mean": 0.037578
+    },
+    "V21": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -12.615023,
+      "observed_max": 10.907935,
+      "observed_mean": -0.009537
+    },
+    "V22": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -3.416185,
+      "observed_max": 5.774087,
+      "observed_mean": 0.006315
+    },
+    "V23": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -4.922033,
+      "observed_max": 2.750221,
+      "observed_mean": 0.00327
+    },
+    "V24": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -1.750052,
+      "observed_max": 1.213551,
+      "observed_mean": -0.065271
+    },
+    "V25": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -2.768052,
+      "observed_max": 1.454857,
+      "observed_mean": -0.080102
+    },
+    "V26": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -1.71564,
+      "observed_max": 1.233665,
+      "observed_mean": -0.042407
+    },
+    "V27": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -4.640556,
+      "observed_max": 1.985913,
+      "observed_mean": -0.026666
+    },
+    "V28": {
+      "type": "number",
+      "description": "Anonymised principal component of the original features (not disclosed by the data provider).",
+      "observed_min": -1.229992,
+      "observed_max": 1.00085,
+      "observed_mean": 0.013908
+    },
+    "Amount": {
+      "type": "number",
+      "description": "Transaction amount, same currency unit as the source dataset. Not scaled: the model pipeline scales it.",
+      "observed_min": 0.0,
+      "observed_max": 5707.82,
+      "observed_mean": 116.3477
+    }
+  },
+  "notes": {
+    "observed_ranges": "Ranges come from this sample only. They describe what the model has seen; they are NOT validation bounds. The service must not reject a value for falling outside them.",
+    "scaling": "Send raw values. Standardisation happens inside the model pipeline.",
+    "missing_values": "Not supported. Every one of the 29 features is required.",
+    "request_envelope": "contracts/ml/predict.request.v1.json wraps these under `features`, alongside `transaction_id`."
+  }
+}
