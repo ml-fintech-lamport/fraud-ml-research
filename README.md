@@ -1,5 +1,7 @@
 # FinTech Fraud ML
 
+*Repository `fraud-ml-research` — fraud MLOps platform, role p2.*
+
 Machine-learning component for the FinTech fraud-risk platform. It compares the five required classifiers on the ULB credit-card dataset, tracks repeat/fold-level results for statistical analysis, and provides a FastAPI inference candidate for integration with the Spring risk-management service.
 
 ## Current status
