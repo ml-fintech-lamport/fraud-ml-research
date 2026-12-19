@@ -70,7 +70,7 @@ Service endpoints: `/predict`, `/health`, `/ready`, `/metrics` (Prometheus).
 
 ## Notes for reviewers
 
-**On the size.** 153 files and 15 commits, because this is the first time the research
+**On the size.** Over 150 files, because this is the first time the research
 work meets `main` — the repository was initialised locally and the two histories had no
 common ancestor. This branch was joined to `main` with `--allow-unrelated-histories`.
 
