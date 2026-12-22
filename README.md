@@ -317,6 +317,31 @@ assigns no production alias or stage.
 
 The local SQLite registry is for this project environment; DevOps must configure the shared tracking/registry service for team use.
 
+#### Deleting MLflow runs: opt-in, scoped, and never someone else's
+
+Two scripts can delete runs — `register_champion_candidate.py` and
+`log_validation_and_champion_to_mlflow.py`. Both run against the team's shared MLflow
+server, where other people log into the same experiment and a run of theirs can carry the
+same name, so deletion is constrained by five rules:
+
+1. **Nothing is deleted by default.** Pruning requires `--prune-duplicates`. Without it,
+   superseded runs are simply kept.
+2. **`--dry-run` lists what would be deleted** — run id, run name and start time — and
+   deletes nothing.
+3. **Scope is the script's own runs, for the current user.** Every run these scripts write
+   carries `registered_by` (the MLflow account, or the OS user locally) and
+   `registered_by_script`. A run missing either tag is never touched, whoever owns it —
+   which includes every run logged before this safeguard existed.
+4. **A non-local tracking URI requires confirmation.** Deleting against anything other
+   than the local `mlflow.db` prompts for a typed `DELETE`, and refuses outright when
+   there is no terminal unless `--yes` is passed.
+5. **Only individual runs are ever deleted.** Never an experiment, never a registered
+   model, never a model version.
+
+```powershell
+python src/statistics/register_champion_candidate.py --prune-duplicates --dry-run
+```
+
 ### Requested rank-test supplement and threshold policy trade-offs
 
 The repeated-CV benchmark also reports Friedman omnibus tests and paired Wilcoxon post-hoc comparisons with Holm correction. Run `python src/statistics/analyze_friedman_wilcoxon.py`, then log the report and CSV artifacts with `python src/statistics/log_friedman_wilcoxon_to_mlflow.py`. The rank-test p-values are marked nominal because folds from repeated CV overlap on this single dataset; the Nadeau–Bengio corrected paired t-test remains alongside them and is not overwritten.

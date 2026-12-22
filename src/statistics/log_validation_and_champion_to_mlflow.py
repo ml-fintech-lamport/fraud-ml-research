@@ -13,9 +13,12 @@ One MLflow run per concern, so each can be read on its own:
                              measurement that explains the model's errors
   champion-decision          the tie-break rule, the criteria and the outcome
 
-Re-running replaces rather than duplicates: any earlier run carrying the same name in
-this experiment is deleted once the new one is written, so the experiment keeps exactly
-one current run per concern.
+Re-running adds a new run per concern; it does NOT delete anything by default.
+
+Deleting runs is opt-in, because this script also runs against the team's shared MLflow
+server, where other people log into the same experiment and a run of theirs can carry the
+same name. Pass --prune-duplicates to drop superseded runs, and see the "Deletion safety"
+block below for the five rules that constrain it.
 
 The champion run tags the chosen candidate but assigns no alias and promotes nothing.
 Promotion waits on the independent final evaluation.
@@ -23,11 +26,17 @@ Promotion waits on the independent final evaluation.
 Run from the repository root, after the scripts that produce these artifacts:
 
     python src/statistics/log_validation_and_champion_to_mlflow.py
+    python src/statistics/log_validation_and_champion_to_mlflow.py --prune-duplicates --dry-run
+    python src/statistics/log_validation_and_champion_to_mlflow.py --prune-duplicates
 """
 from __future__ import annotations
 
+import argparse
+import getpass
 import json
 import os
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import mlflow
@@ -35,12 +44,110 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPERIMENT = "FinTech-Fraud-Classification"
+LOCAL_TRACKING_URI = f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"
 
 
 def tracking_uri() -> str:
-    return os.environ.get(
-        "MLFLOW_TRACKING_URI", f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"
+    return os.environ.get("MLFLOW_TRACKING_URI", LOCAL_TRACKING_URI)
+
+
+# --- Deletion safety -------------------------------------------------------
+# This script runs against the team's shared MLflow server, where other people log
+# runs into the same experiment. "Delete the older run with this name" is therefore
+# not local housekeeping: a colleague's run can carry the same name and would be
+# destroyed. Five rules constrain every deletion below.
+#
+#   1. Nothing is deleted unless --prune-duplicates is passed.
+#   2. --dry-run lists what would be deleted (run_id, name, start time) and deletes
+#      nothing.
+#   3. Only runs tagged as created by THIS script for THIS user are candidates. A
+#      run without both tags is never touched, whoever owns it - including the runs
+#      written before this safeguard existed.
+#   4. A tracking URI that is not the local SQLite file requires a typed
+#      confirmation, or an explicit --yes.
+#   5. Only individual runs are ever deleted. Never an experiment, never a
+#      registered model, never a model version.
+OWNER_TAG = "registered_by"
+SCRIPT_TAG = "registered_by_script"
+PROVENANCE_SCRIPT = "src/statistics/log_validation_and_champion_to_mlflow.py"
+
+# The only run names this script writes, and so the only ones it may ever prune.
+RUN_NAMES = frozenset({
+    "generalization-protocol", "imbalance-strategy-comparison", "inference-latency",
+    "conformal-prediction", "feature-space-projections", "conformal-review-routing",
+    "champion-decision",
+})
+
+
+def provenance_tags() -> dict[str, str]:
+    """Tags marking a run as written by this script, for the current user.
+
+    The identity is the MLflow account where one is configured, so runs stay
+    attributable per person on the shared server, and the OS user locally.
+    """
+    owner = os.environ.get("MLFLOW_TRACKING_USERNAME") or getpass.getuser()
+    return {OWNER_TAG: owner, SCRIPT_TAG: PROVENANCE_SCRIPT}
+
+
+def own_runs(client, experiment_id: str) -> list:
+    """Runs this script wrote for this user, and nobody else's.
+
+    The server-side filter uses only the constant script tag, never the user name,
+    so a user name cannot widen or break the query. Ownership is then checked here.
+    """
+    owner = provenance_tags()[OWNER_TAG]
+    runs = client.search_runs(
+        [experiment_id],
+        filter_string=f"tags.{SCRIPT_TAG} = '{PROVENANCE_SCRIPT}'",
+        max_results=1000,
     )
+    return [r for r in runs if r.data.tags.get(OWNER_TAG) == owner]
+
+
+def describe_run(run) -> str:
+    started = datetime.fromtimestamp(run.info.start_time / 1000, tz=timezone.utc)
+    name = run.data.tags.get("mlflow.runName", "?")
+    return f"{run.info.run_id}  {name:<32}  {started:%Y-%m-%d %H:%M:%S} UTC"
+
+
+def confirm_shared_server(uri: str, count: int, assume_yes: bool) -> bool:
+    """Require an explicit confirmation before deleting on a non-local server."""
+    if uri == LOCAL_TRACKING_URI:
+        return True
+    print(f"\n  The tracking URI is NOT the local file: {uri}")
+    print(f"  {count} run(s) would be permanently deleted on a shared server.")
+    if assume_yes:
+        print("  --yes was given: proceeding.")
+        return True
+    if not sys.stdin.isatty():
+        print("  Refusing: no terminal to confirm on. Re-run with --yes if this is "
+              "intended.")
+        return False
+    return input("  Type DELETE to confirm, anything else to skip: ").strip() == "DELETE"
+
+
+def prune_duplicates(client, experiment_id: str, uri: str, keep: set[str],
+                     dry_run: bool, assume_yes: bool) -> int:
+    """Delete this script's own superseded runs. See the five rules above."""
+    stale = [r for r in own_runs(client, experiment_id)
+             if r.info.run_id not in keep
+             and r.data.tags.get("mlflow.runName") in RUN_NAMES]
+    if not stale:
+        print("  nothing to prune: no superseded run of this script, for this user")
+        return 0
+    print(f"  {len(stale)} superseded run(s) of this script, for this user:")
+    for run in sorted(stale, key=lambda r: r.info.start_time):
+        print(f"    {describe_run(run)}")
+    if dry_run:
+        print("  --dry-run: nothing was deleted.")
+        return 0
+    if not confirm_shared_server(uri, len(stale), assume_yes):
+        print("  not confirmed: nothing was deleted.")
+        return 0
+    for run in stale:
+        client.delete_run(run.info.run_id)
+    print(f"  deleted {len(stale)} run(s)")
+    return len(stale)
 
 
 def log_generalization(experiment_id: str) -> str | None:
@@ -56,6 +163,7 @@ def log_generalization(experiment_id: str) -> str | None:
     prevalence = metadata.get("fraud_prevalence_after_deduplication")
 
     with mlflow.start_run(experiment_id=experiment_id, run_name="generalization-protocol") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "generalization-vs-memorization",
@@ -99,6 +207,7 @@ def log_imbalance(experiment_id: str) -> str | None:
 
     with mlflow.start_run(experiment_id=experiment_id,
                           run_name="imbalance-strategy-comparison") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "class-imbalance-strategy-comparison",
@@ -136,6 +245,7 @@ def log_latency(experiment_id: str) -> str | None:
 
     report = json.loads(report_path.read_text(encoding="utf-8"))
     with mlflow.start_run(experiment_id=experiment_id, run_name="inference-latency") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "inference-latency",
@@ -176,6 +286,7 @@ def log_conformal(experiment_id: str) -> str | None:
     table = pd.read_csv(table_path) if table_path.exists() else pd.DataFrame()
 
     with mlflow.start_run(experiment_id=experiment_id, run_name="conformal-prediction") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "uncertainty-quantification-conformal",
@@ -216,6 +327,7 @@ def log_projections(experiment_id: str) -> str | None:
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     with mlflow.start_run(experiment_id=experiment_id,
                           run_name="feature-space-projections") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "dimensionality-reduction",
@@ -260,6 +372,7 @@ def log_review_routing(experiment_id: str) -> str | None:
     summary = pd.read_csv(summary_path)
     with mlflow.start_run(experiment_id=experiment_id,
                           run_name="conformal-review-routing") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "review-queue-routing",
@@ -303,6 +416,7 @@ def log_champion(experiment_id: str) -> str | None:
         return None
 
     with mlflow.start_run(experiment_id=experiment_id, run_name="champion-decision") as run:
+        mlflow.set_tags(provenance_tags())
         mlflow.set_tags({
             "project": "FinTech Fraud ML",
             "analysis_type": "champion-selection",
@@ -332,17 +446,12 @@ def log_champion(experiment_id: str) -> str | None:
         return run.info.run_id
 
 
-def main() -> None:
+def main(prune_duplicates_flag: bool = False, dry_run: bool = False,
+         assume_yes: bool = False) -> None:
     uri = tracking_uri()
     mlflow.set_tracking_uri(uri)
     experiment = mlflow.set_experiment(EXPERIMENT)
-
     client = mlflow.MlflowClient()
-    existing = {}
-    for run in client.search_runs([experiment.experiment_id], max_results=500):
-        name = run.data.tags.get("mlflow.runName")
-        if name:
-            existing.setdefault(name, []).append(run.info.run_id)
 
     logged = {
         "generalization-protocol": log_generalization(experiment.experiment_id),
@@ -354,24 +463,35 @@ def main() -> None:
         "champion-decision": log_champion(experiment.experiment_id),
     }
 
-    # Replace, do not duplicate: drop any earlier run that carried the same name.
-    replaced = 0
-    for name, run_id in logged.items():
-        if run_id is None:
-            continue
-        for old_id in existing.get(name, []):
-            if old_id != run_id:
-                client.delete_run(old_id)
-                replaced += 1
-    if replaced:
-        print(f"replaced {replaced} earlier run(s) of the same name")
+    print("\nSuperseded runs:")
+    if prune_duplicates_flag:
+        prune_duplicates(
+            client, experiment.experiment_id, uri,
+            keep={run_id for run_id in logged.values() if run_id},
+            dry_run=dry_run, assume_yes=assume_yes,
+        )
+    else:
+        print("  kept. Nothing is deleted without --prune-duplicates; earlier runs of "
+              "the same name stay in the experiment.")
 
     print(f"\nExperiment: {EXPERIMENT}")
     print(f"Tracking URI: {uri}")
     for name, run_id in logged.items():
         print(f"  {name:<32} {run_id or 'skipped'}")
     print("\nNo model version was registered or promoted by this script.")
+    print("No experiment and no registered model is ever deleted by this script.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "--prune-duplicates", dest="prune_duplicates_flag", action="store_true",
+        help="delete this script's own superseded runs for this user; off by default")
+    parser.add_argument(
+        "--dry-run", action="store_true",
+        help="with --prune-duplicates, list what would be deleted and delete nothing")
+    parser.add_argument(
+        "--yes", dest="assume_yes", action="store_true",
+        help="skip the typed confirmation required on a non-local tracking URI")
+    main(**vars(parser.parse_args()))
