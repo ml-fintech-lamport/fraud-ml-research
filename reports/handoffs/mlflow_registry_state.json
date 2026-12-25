@@ -1,14 +1,15 @@
 {
   "tracking_uri_local": "sqlite:///<repo>/mlflow.db",
+  "tracking_uri_note": "The shared server URL is never recorded here; it is read from MLFLOW_TRACKING_URI at run time.",
   "experiment": "FinTech-Fraud-Classification",
   "registered": [
     {
       "role": "champion",
       "registered_name": "FinTech-Fraud-Xgboost-Candidate",
-      "version": 2,
-      "alias": "champion-candidate",
-      "run_id": "5278043c354a498eb77fedf3dcd147a3",
-      "model_uri": "models:/FinTech-Fraud-Xgboost-Candidate@champion-candidate",
+      "version": 1,
+      "alias_local": "champion-candidate",
+      "run_id": "6089b149348e4b959574046d1ce0a643",
+      "model_uri": "models:/FinTech-Fraud-Xgboost-Candidate/1",
       "source_artifact": "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib",
       "metrics": {
         "average_precision": 0.791295802076322,
@@ -28,10 +29,10 @@
     {
       "role": "challenger",
       "registered_name": "FinTech-Fraud-Random-Forest-Candidate",
-      "version": 2,
-      "alias": "challenger",
-      "run_id": "7ed25033238745879998a155657579e3",
-      "model_uri": "models:/FinTech-Fraud-Random-Forest-Candidate@challenger",
+      "version": 1,
+      "alias_local": "challenger",
+      "run_id": "f12b7aedb2594955ba0e257d472c03af",
+      "model_uri": "models:/FinTech-Fraud-Random-Forest-Candidate/1",
       "source_artifact": "fraud_random_forest_equal_budget_sigmoid_calibrated.joblib",
       "metrics": {
         "average_precision": 0.8070736739914625,
