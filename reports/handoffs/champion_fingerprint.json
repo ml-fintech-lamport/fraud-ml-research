@@ -1,0 +1,69 @@
+{
+  "generated_at_utc": "2026-12-19T01:52:52.765983+00:00",
+  "what_this_is": "Server-independent identity of the champion model. Registry version numbers and run ids restart on a new MLflow server; these three values do not.",
+  "registered_model_name": "FinTech-Fraud-Xgboost-Candidate",
+  "alias_local": "champion-candidate",
+  "artifact_filename": "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib",
+  "artifact_sha256": "1fe0c5f92cef2383f88a5228faeffb4bcce1039d3bf640e20c1fb3237434d4ac",
+  "artifact_bytes": 707320,
+  "payloads": {
+    "file": "examples/sample_transactions.jsonl",
+    "count": 200,
+    "feature_order": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "Amount"
+    ]
+  },
+  "prediction_fingerprint": {
+    "sha256": "193686abac12bcd915544cb8c538fbee8dbe08bf8ab036860768317a4e421e83",
+    "decimals": 9,
+    "note": "sha256 of the 200 fraud probabilities, in file order, rounded to 9 decimals. Reproduce with --check."
+  },
+  "spot_check": {
+    "first_five": [
+      0.000197716,
+      0.000202458,
+      0.000195431,
+      0.000195525,
+      0.000196856
+    ],
+    "last_five": [
+      0.000195504,
+      0.771195319,
+      0.000195226,
+      0.000197836,
+      0.000273934
+    ],
+    "min": 0.000195023,
+    "max": 0.774612542,
+    "mean": 0.056621318
+  },
+  "not_production": "This identifies the champion CANDIDATE. It authorises integration and load testing only. The independent final evaluation has not been run and no business threshold is agreed with the risk team."
+}

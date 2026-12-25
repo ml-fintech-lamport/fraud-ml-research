@@ -1,0 +1,4 @@
+requested_review_fraction,actual_review_fraction,illustrative_uncertainty_cutoff_from_this_holdout,reviewed_count,frauds_sent_to_review,legitimate_cases_sent_to_review,review_precision_fraud_rate,fraction_of_all_frauds_sent_to_review,frauds_left_outside_review,confident_coverage,confident_subset_precision_at_probability_0_5,confident_subset_recall_at_probability_0_5,confident_subset_accuracy
+0.05,0.05001233567123674,7.248479980669777e-05,2838,83,2755,0.029245947850599013,0.8736842105263158,12,0.9499876643287632,0.0,0.0,0.9997773985308303
+0.1,0.10000704895499242,5.0704093988041736e-05,5675,84,5591,0.014801762114537445,0.8842105263157894,11,0.8999929510450075,0.0,0.0,0.9997846135771769
+0.2,0.20001409790998484,5.0704093988041736e-05,11350,85,11265,0.007488986784140969,0.8947368421052632,10,0.7999859020900152,0.0,0.0,0.9997797162745616

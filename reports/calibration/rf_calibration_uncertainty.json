@@ -1,0 +1,55 @@
+{
+  "created_at_utc": "2026-11-22T23:56:00.853166+00:00",
+  "model": "RandomForest tuned candidate + sigmoid CalibratedClassifierCV (3-fold ensemble)",
+  "base_model_params": {
+    "n_estimators": 80,
+    "max_depth": 16,
+    "min_samples_leaf": 3,
+    "max_features": 0.7,
+    "max_samples": 0.35,
+    "class_weight": "balanced_subsample"
+  },
+  "training": {
+    "rows": 226980,
+    "frauds": 378,
+    "calibration_method": "sigmoid",
+    "cv_folds": 3,
+    "fit_seconds": 94.48281929997029
+  },
+  "reference_holdout": {
+    "rows": 56746,
+    "frauds": 95,
+    "note": "Not used to fit or calibrate. It was previously inspected for the Logistic Regression baseline, so treat this as diagnostic rather than a pristine final test."
+  },
+  "probability_definition": "Mean calibrated probability from the three calibrated fold models.",
+  "uncertainty_definition": "2 * population standard deviation of the three calibrated fold-model probabilities, clipped to [0,1]; ensemble disagreement proxy, not a probability of error or a guaranteed confidence interval. Empirical values were tied for many cases; the holdout percentile cutoffs are illustrative only and must not be used as production thresholds.",
+  "threshold_note": "Probability threshold 0.5 is shown only for descriptive metrics; no business threshold selected.",
+  "metrics": {
+    "holdout_fraud_prevalence": 0.0016741268107003137,
+    "average_precision": 0.7937922229638048,
+    "roc_auc": 0.9519934148976791,
+    "brier_score_calibrated": 0.0005967841290737604,
+    "ece_fixed_rare_event_bins": 0.00039510978742807136,
+    "calibration_nonempty_bin_count": 9,
+    "precision_at_probability_0_5": 0.9402985074626866,
+    "recall_at_probability_0_5": 0.6631578947368421,
+    "f1_at_probability_0_5": 0.7777777777777778,
+    "mcc_at_probability_0_5": 0.7893830619248827,
+    "uncertainty_mean": 0.00019474022336909524,
+    "uncertainty_p50": 5.0704093988041736e-05,
+    "uncertainty_p90": 5.0704093988041736e-05,
+    "uncertainty_p99": 0.00016583868568877886,
+    "uncertainty_unique_values_rounded_8dp": 1334
+  },
+  "model_artifact": "models/fraud_rf_sigmoid_calibrated.joblib",
+  "reliability_bins_csv": "reports/calibration/rf_reliability_bins.csv",
+  "reliability_plot": "reports/calibration/rf_reliability.png",
+  "review_coverage_csv": "reports/calibration/rf_review_coverage.csv",
+  "limitations": [
+    "This is a provisional RF candidate pending statistical comparison by the data-science teammate.",
+    "The holdout has been inspected for an earlier baseline; reserve a new untouched final evaluation before final claims if strict independence is required.",
+    "The disagreement score captures variation among three calibrated fold models, not out-of-distribution detection.",
+    "The review fractions are scenario analysis only, not chosen operational thresholds.",
+    "Rare-event reliability analysis uses fixed probability bins because quantile bins collapsed under many tied low probabilities."
+  ]
+}

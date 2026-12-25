@@ -1,0 +1,172 @@
+{
+  "created_at_utc": "2026-12-19T00:31:17.712441+00:00",
+  "measured": "model inference only: predict_proba plus the per-member calls the uncertainty score requires. Excludes HTTP, JSON and network time.",
+  "environment": {
+    "python": "3.14.3",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 78 Stepping 3, GenuineIntel"
+  },
+  "warmup_calls": 20,
+  "candidates": {
+    "xgboost_equal_budget_sigmoid_calibrated_CHAMPION": {
+      "artifact": "models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib",
+      "artifact_megabytes": 0.67,
+      "load_seconds": 1.72,
+      "calibrated_ensemble_members": 3,
+      "n_jobs_as_pickled": 4,
+      "as_pickled": {
+        "single_row_with_uncertainty": {
+          "repeats": 300,
+          "mean_ms": 61.609,
+          "median_ms": 60.911,
+          "p90_ms": 63.681,
+          "p95_ms": 65.865,
+          "p99_ms": 82.706,
+          "min_ms": 48.079,
+          "max_ms": 154.222
+        },
+        "single_row_probability_only": {
+          "repeats": 300,
+          "mean_ms": 30.972,
+          "median_ms": 30.333,
+          "p90_ms": 32.712,
+          "p95_ms": 33.801,
+          "p99_ms": 38.35,
+          "min_ms": 27.225,
+          "max_ms": 107.91
+        }
+      },
+      "n_jobs_forced_to_1": {
+        "single_row_with_uncertainty": {
+          "repeats": 300,
+          "mean_ms": 61.346,
+          "median_ms": 60.89,
+          "p90_ms": 64.075,
+          "p95_ms": 66.811,
+          "p99_ms": 90.549,
+          "min_ms": 52.837,
+          "max_ms": 96.532
+        },
+        "single_row_probability_only": {
+          "repeats": 300,
+          "mean_ms": 31.168,
+          "median_ms": 30.351,
+          "p90_ms": 32.549,
+          "p95_ms": 34.162,
+          "p99_ms": 45.274,
+          "min_ms": 26.933,
+          "max_ms": 109.498
+        }
+      },
+      "batch_throughput": [
+        {
+          "batch_size": 1,
+          "median_total_ms": 29.809,
+          "median_per_row_ms": 29.8093,
+          "rows_per_second": 33.5
+        },
+        {
+          "batch_size": 10,
+          "median_total_ms": 30.524,
+          "median_per_row_ms": 3.0524,
+          "rows_per_second": 327.6
+        },
+        {
+          "batch_size": 100,
+          "median_total_ms": 31.214,
+          "median_per_row_ms": 0.3121,
+          "rows_per_second": 3203.7
+        },
+        {
+          "batch_size": 1000,
+          "median_total_ms": 36.64,
+          "median_per_row_ms": 0.0366,
+          "rows_per_second": 27292.8
+        }
+      ]
+    },
+    "random_forest_equal_budget_sigmoid_calibrated_CHALLENGER": {
+      "artifact": "models/fraud_random_forest_equal_budget_sigmoid_calibrated.joblib",
+      "artifact_megabytes": 4.88,
+      "load_seconds": 0.3,
+      "calibrated_ensemble_members": 3,
+      "n_jobs_as_pickled": 4,
+      "as_pickled": {
+        "single_row_with_uncertainty": {
+          "repeats": 300,
+          "mean_ms": 313.032,
+          "median_ms": 313.892,
+          "p90_ms": 342.653,
+          "p95_ms": 352.919,
+          "p99_ms": 394.203,
+          "min_ms": 253.114,
+          "max_ms": 453.821
+        },
+        "single_row_probability_only": {
+          "repeats": 300,
+          "mean_ms": 154.313,
+          "median_ms": 155.247,
+          "p90_ms": 169.344,
+          "p95_ms": 173.85,
+          "p99_ms": 192.623,
+          "min_ms": 122.311,
+          "max_ms": 269.588
+        }
+      },
+      "n_jobs_forced_to_1": {
+        "single_row_with_uncertainty": {
+          "repeats": 300,
+          "mean_ms": 125.728,
+          "median_ms": 119.646,
+          "p90_ms": 149.169,
+          "p95_ms": 158.308,
+          "p99_ms": 178.059,
+          "min_ms": 110.821,
+          "max_ms": 262.064
+        },
+        "single_row_probability_only": {
+          "repeats": 300,
+          "mean_ms": 66.123,
+          "median_ms": 61.671,
+          "p90_ms": 80.783,
+          "p95_ms": 89.839,
+          "p99_ms": 114.411,
+          "min_ms": 54.105,
+          "max_ms": 160.077
+        }
+      },
+      "batch_throughput": [
+        {
+          "batch_size": 1,
+          "median_total_ms": 148.217,
+          "median_per_row_ms": 148.2174,
+          "rows_per_second": 6.7
+        },
+        {
+          "batch_size": 10,
+          "median_total_ms": 151.089,
+          "median_per_row_ms": 15.1089,
+          "rows_per_second": 66.2
+        },
+        {
+          "batch_size": 100,
+          "median_total_ms": 143.639,
+          "median_per_row_ms": 1.4364,
+          "rows_per_second": 696.2
+        },
+        {
+          "batch_size": 1000,
+          "median_total_ms": 162.114,
+          "median_per_row_ms": 0.1621,
+          "rows_per_second": 6168.5
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Measured on a developer machine under an unknown background load, not on the deployment target; treat these as relative figures and re-measure in the Kubernetes environment before setting an SLO.",
+    "Single-process, single-request timing. It does not capture queuing, concurrency or container CPU limits.",
+    "The FastAPI service reports its own end-to-end latency through the ml_inference_seconds Prometheus histogram; that is the figure to alert on.",
+    "n_jobs is a serving decision, not a model property. The figures under n_jobs_forced_to_1 are what a correctly configured single-request service achieves; those under as_pickled are what the current artefacts deliver."
+  ]
+}

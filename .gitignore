@@ -1,0 +1,26 @@
+# Dataset is large and should be downloaded/stored separately.
+datasets/
+
+# Python environment and generated files.
+.venv/
+__pycache__/
+*.py[cod]
+notebooks/.ipynb_checkpoints/
+models/*.joblib
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+mlartifacts/
+mlruns/
+
+# Large regenerable analysis artifact (17.9 MB): 1.36M out-of-fold predictions.
+# Reproduce with src/statistics/analyze_threshold_tradeoffs.py; it is also logged as an
+# MLflow artifact. Kept out of Git at the DevOps request (no bulky artifacts in Git).
+reports/threshold_analysis/calibrated_oof_predictions.csv.gz
+
+# Local MLflow safety copies made before the artifact-path fix. Never committed.
+mlflow.db.backup-*
+mlruns.stale-before-pathfix/
+
+# Champion out-of-fold predictions (regenerable with src/uncertainty/generate_champion_oof.py).
+reports/uncertainty/champion_oof_predictions.csv.gz

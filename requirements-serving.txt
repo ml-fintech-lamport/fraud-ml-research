@@ -1,0 +1,53 @@
+# Minimal, fully pinned runtime for SERVING the fraud model.
+#
+# This is not the research environment (requirements.txt): no pandas-heavy notebook
+# stack, no plotting, no benchmarking extras. Install only the block you need.
+#
+# Versions are the ones the champion artefact was produced with. Changing any of
+# numpy, scipy, scikit-learn, xgboost, skops or joblib can change predictions or
+# prevent the artefact from loading at all. After any change, re-run:
+#
+#   python src/evaluation/champion_fingerprint.py --check <model-uri>
+#
+# and require return code 0 before load-testing or deploying.
+
+# ---------------------------------------------------------------------------
+# Block A - load a pinned version from the MLflow registry (platform path)
+# ---------------------------------------------------------------------------
+# Required for models:/FinTech-Fraud-Xgboost-Candidate/<version>.
+# skops is NOT optional: mlflow.sklearn stores this estimator as model.skops
+# (see MLmodel: serialization_format: skops), so loading fails without it.
+# pandas is NOT optional either: the model signature is a DataFrame
+# (saved_input_example_info: pandas_orient: split), and champion_fingerprint.py
+# builds one to reproduce the fingerprint.
+mlflow==3.18.0
+skops==0.16.0
+scikit-learn==1.9.1
+xgboost==3.4.1
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.1
+joblib==1.6.0
+
+# ---------------------------------------------------------------------------
+# Block B - run the reference FastAPI service in src/service/app.py
+# ---------------------------------------------------------------------------
+# Only needed if the platform reuses this service. It loads the local .joblib
+# artefact, not the registry, so Block B alone does not need mlflow or skops -
+# but it does need the Block A scientific pins to load that artefact correctly.
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+prometheus-client==0.26.0
+
+# ---------------------------------------------------------------------------
+# Notes
+# ---------------------------------------------------------------------------
+# - These are direct dependencies. Transitive dependencies are not pinned here;
+#   if the platform needs a reproducible closure, generate a lock file with
+#   pip-compile from this file rather than hand-editing it.
+# - The champion artefact was logged under Python 3.14.3. Confirm the ml-service
+#   image's Python version before building: these wheels must exist for it.
+# - Keep this file in step with PIP_REQUIREMENTS in
+#   src/statistics/register_champion_candidate.py, which is what the registry
+#   publishes as the model's own requirements.txt.

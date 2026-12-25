@@ -1,0 +1,71 @@
+{
+  "created_at_utc": "2026-11-27T17:12:42.661798+00:00",
+  "dataset": "creditcard.csv",
+  "rows_before_deduplication": 284807,
+  "rows_after_deduplication": 283726,
+  "features": [
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "target": "Class",
+  "excluded_feature": "Time",
+  "evaluation_data": "80% reference training partition only; reference test partition not used in this benchmark",
+  "cv": {
+    "splitter": "RepeatedStratifiedKFold",
+    "n_splits": 5,
+    "n_repeats": 3,
+    "random_state": 42,
+    "folds_shared_across_models": true
+  },
+  "model_configurations": {
+    "logistic_regression": "StandardScaler + LogisticRegression(class_weight=balanced)",
+    "random_forest": "RandomForestClassifier(40 trees, depth 14, max_samples=0.35, balanced_subsample)",
+    "xgboost": "XGBClassifier with scale_pos_weight computed inside each training fold",
+    "linear_svm": "StandardScaler + LinearSVC(class_weight=balanced); ranking scores are decision margins, not probabilities",
+    "mlp": "StandardScaler + MLPClassifier(32,), balanced sample weights, early stopping"
+  },
+  "thresholds": {
+    "probability_models": 0.5,
+    "linear_svm": 0.0,
+    "note": "Default operating points are reported for threshold-based metrics only; no threshold was tuned."
+  },
+  "limitations": [
+    "This is a default-configuration benchmark, not hyperparameter tuning.",
+    "Probabilities are not calibrated; Brier scores are descriptive and should not be compared as calibrated risk quality.",
+    "Linear SVM outputs margins; Brier score is omitted until probability calibration.",
+    "The fixed reference test split was not used in this benchmark.",
+    "Inference latency will be measured at the API level after a finalist is selected."
+  ],
+  "outputs": [
+    "reports/benchmarks/final/benchmark_metrics_long.csv",
+    "reports/benchmarks/final/benchmark_summary.csv"
+  ],
+  "xgboost_version": "3.4.1"
+}

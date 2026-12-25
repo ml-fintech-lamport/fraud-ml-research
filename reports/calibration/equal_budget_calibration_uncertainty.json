@@ -1,0 +1,178 @@
+{
+  "created_at_utc": "2026-12-18T19:53:34.171683+00:00",
+  "purpose": "settle criteria 3 and 5 of the champion decision on equal-budget configurations, and provide the calibration component of task 4",
+  "configurations_from": "reports/benchmarks/equal_budget_tuning/equal_budget_tuning_metadata.json",
+  "training": {
+    "rows": 226980,
+    "frauds": 378,
+    "calibration_cv_folds": 3,
+    "ensemble": true
+  },
+  "reference_holdout": {
+    "rows": 56746,
+    "frauds": 95,
+    "note": "Evaluation only; never used to fit or calibrate. Previously inspected for earlier baselines, so diagnostic rather than an independent final test."
+  },
+  "ece_definition": "Weighted mean |observed - predicted| over the fixed bins [0.0, 0.0001, 0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0]. Fixed rather than quantile bins because at this prevalence quantile bins collapse onto tied probabilities.",
+  "uncertainty_definition": "clip(2 * population standard deviation of the three calibrated fold-model probabilities, 0, 1). A disagreement proxy, not a probability of error and not a confidence interval.",
+  "candidates": {
+    "random_forest__sigmoid": {
+      "model": "random_forest",
+      "calibration_method": "sigmoid",
+      "base_params": {
+        "n_estimators": 120,
+        "min_samples_leaf": 2,
+        "max_samples": 0.75,
+        "max_features": 0.3,
+        "max_depth": 14
+      },
+      "fit_seconds": 147.8,
+      "average_precision": 0.8070736739914625,
+      "roc_auc": 0.949224011468186,
+      "brier_score": 0.0005272961910527655,
+      "ece_fixed_rare_event_bins": 0.00021911863447517091,
+      "nonempty_reliability_bins": 9,
+      "mean_predicted_probability": 0.001522148106732549,
+      "holdout_prevalence": 0.0016741268107003137,
+      "probability_inflation_x": 0.9092191206804761,
+      "precision_at_0_5": 0.9558823529411765,
+      "recall_at_0_5": 0.6842105263157895,
+      "f1_at_0_5": 0.7975460122699386,
+      "mcc_at_0_5": 0.8084627509228285,
+      "uncertainty_resolution": {
+        "distinct_values_rounded_8dp": 2132,
+        "rows": 56746,
+        "share_of_rows_tied_with_another": 0.9715,
+        "largest_tied_group": 50387,
+        "mean": 0.0002081249175750176,
+        "p50": 6.861311933436516e-05,
+        "p90": 6.861311933436516e-05,
+        "p99": 0.00017916201717241574,
+        "p50_equals_p90": true
+      },
+      "model_artifact": "models/fraud_random_forest_equal_budget_sigmoid_calibrated.joblib"
+    },
+    "random_forest__isotonic": {
+      "model": "random_forest",
+      "calibration_method": "isotonic",
+      "base_params": {
+        "n_estimators": 120,
+        "min_samples_leaf": 2,
+        "max_samples": 0.75,
+        "max_features": 0.3,
+        "max_depth": 14
+      },
+      "fit_seconds": 162.7,
+      "average_precision": 0.8055937170923934,
+      "roc_auc": 0.9421516227241774,
+      "brier_score": 0.0004896448364219436,
+      "ece_fixed_rare_event_bins": 0.00022920899907899012,
+      "nonempty_reliability_bins": 9,
+      "mean_predicted_probability": 0.0015100908987699538,
+      "holdout_prevalence": 0.0016741268107003137,
+      "probability_inflation_x": 0.9020170330694716,
+      "precision_at_0_5": 0.9333333333333333,
+      "recall_at_0_5": 0.7368421052631579,
+      "f1_at_0_5": 0.8235294117647058,
+      "mcc_at_0_5": 0.829042766642757,
+      "uncertainty_resolution": {
+        "distinct_values_rounded_8dp": 155,
+        "rows": 56746,
+        "share_of_rows_tied_with_another": 0.9988,
+        "largest_tied_group": 52679,
+        "mean": 0.00048449829382325786,
+        "p50": 8.959385086133668e-05,
+        "p90": 8.959385086133668e-05,
+        "p99": 0.004435749348818729,
+        "p50_equals_p90": true
+      },
+      "model_artifact": "models/fraud_random_forest_equal_budget_isotonic_calibrated.joblib"
+    },
+    "xgboost__sigmoid": {
+      "model": "xgboost",
+      "calibration_method": "sigmoid",
+      "base_params": {
+        "subsample": 0.85,
+        "reg_lambda": 10.0,
+        "n_estimators": 200,
+        "min_child_weight": 5,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.85
+      },
+      "fit_seconds": 17.9,
+      "average_precision": 0.791295802076322,
+      "roc_auc": 0.9736018038423626,
+      "brier_score": 0.000563198081761552,
+      "ece_fixed_rare_event_bins": 0.0003510360214432677,
+      "nonempty_reliability_bins": 8,
+      "mean_predicted_probability": 0.0015411445999732182,
+      "holdout_prevalence": 0.0016741268107003137,
+      "probability_inflation_x": 0.9205662260008446,
+      "precision_at_0_5": 0.8314606741573034,
+      "recall_at_0_5": 0.7789473684210526,
+      "f1_at_0_5": 0.8043478260869565,
+      "mcc_at_0_5": 0.804459651468802,
+      "uncertainty_resolution": {
+        "distinct_values_rounded_8dp": 6343,
+        "rows": 56746,
+        "share_of_rows_tied_with_another": 0.9325,
+        "largest_tied_group": 1340,
+        "mean": 0.00044664696804298776,
+        "p50": 0.00011261831820827615,
+        "p90": 0.0001154941466771146,
+        "p99": 0.0006134176964744707,
+        "p50_equals_p90": false
+      },
+      "model_artifact": "models/fraud_xgboost_equal_budget_sigmoid_calibrated.joblib"
+    },
+    "xgboost__isotonic": {
+      "model": "xgboost",
+      "calibration_method": "isotonic",
+      "base_params": {
+        "subsample": 0.85,
+        "reg_lambda": 10.0,
+        "n_estimators": 200,
+        "min_child_weight": 5,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "colsample_bytree": 0.85
+      },
+      "fit_seconds": 15.0,
+      "average_precision": 0.7959484457565918,
+      "roc_auc": 0.9725415726391229,
+      "brier_score": 0.0005156581917512168,
+      "ece_fixed_rare_event_bins": 0.00019910612583265918,
+      "nonempty_reliability_bins": 10,
+      "mean_predicted_probability": 0.0015545034992413159,
+      "holdout_prevalence": 0.0016741268107003137,
+      "probability_inflation_x": 0.9285458480836601,
+      "precision_at_0_5": 0.8987341772151899,
+      "recall_at_0_5": 0.7473684210526316,
+      "f1_at_0_5": 0.8160919540229885,
+      "mcc_at_0_5": 0.8192936939380592,
+      "uncertainty_resolution": {
+        "distinct_values_rounded_8dp": 1042,
+        "rows": 56746,
+        "share_of_rows_tied_with_another": 0.9894,
+        "largest_tied_group": 6270,
+        "mean": 0.0006513727911219291,
+        "p50": 0.00017675508562071905,
+        "p90": 0.0006753635455968996,
+        "p99": 0.0037481369044769217,
+        "p50_equals_p90": false
+      },
+      "model_artifact": "models/fraud_xgboost_equal_budget_isotonic_calibrated.joblib"
+    }
+  },
+  "limitations": [
+    "Single holdout, so these figures carry no confidence interval; differences smaller than a few percent should not be read as real.",
+    "The holdout has been inspected before and is not an independent final test.",
+    "Threshold 0.5 is descriptive; the business threshold is decided elsewhere.",
+    "Isotonic calibration is included to test, not to endorse: with 378 training frauds it has few positives per bin and can overfit.",
+    "A tied disagreement score is a limitation of the method itself, not of a particular model; conformal prediction is the recommended replacement."
+  ],
+  "outputs": [
+    "reports/calibration/equal_budget_calibration_comparison.csv"
+  ]
+}

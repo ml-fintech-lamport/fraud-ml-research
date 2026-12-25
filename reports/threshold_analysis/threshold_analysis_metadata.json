@@ -1,0 +1,38 @@
+{
+  "dataset": "creditcard.csv",
+  "rows_before_exact_deduplication": 284807,
+  "rows_after_exact_deduplication": 283726,
+  "rows_used_for_outer_cv": 226980,
+  "outer_cv": "RepeatedStratifiedKFold 5 folds x 3 repeats, seed=42",
+  "inner_calibration": "CalibratedClassifierCV sigmoid, 2-fold stratified ensemble inside each outer training fold",
+  "models": [
+    "random_forest",
+    "xgboost"
+  ],
+  "selection_status": "sensitivity analysis only; no probability threshold selected",
+  "test_status": "reference holdout excluded from this analysis but previously inspected in other diagnostics; not a pristine final test",
+  "objective": "maximize fraud recall while evaluating false-alert and human-review load constraints",
+  "review_strategy": "within each review capacity, route the highest disagreement scores to review; apply probability threshold to remaining cases",
+  "total_runtime_seconds": 910.2,
+  "outputs": [
+    "reports/threshold_analysis/calibrated_oof_predictions.csv.gz",
+    "reports/threshold_analysis/threshold_review_tradeoffs.csv",
+    "reports/threshold_analysis/threshold_review_tradeoffs_summary.csv",
+    "reports/threshold_analysis/threshold_policy_tradeoff_report.md",
+    "reports/threshold_analysis/threshold_policy_tradeoff_grid.csv",
+    "reports/threshold_analysis/threshold_policy_pareto_front.csv",
+    "reports/threshold_analysis/threshold_policy_recall_target_scenarios.csv"
+  ],
+  "superseded": {
+    "status": "superseded",
+    "marked_on": "2026-12-18",
+    "reason": "Computed with the November configurations, not the equal-budget champion; and the review queue is filled by the disagreement score, which conformal routing replaces.",
+    "model_used_here": {
+      "xgboost": "n_estimators=250, max_depth=3",
+      "random_forest": "n_estimators=80, max_depth=16"
+    },
+    "champion_is": "equal-budget XGBoost - see reports/model_selection/champion_decision.md",
+    "read_instead": "reports/uncertainty/conformal_review_routing_findings.md",
+    "retained_for": "traceability; the threshold/capacity trade-off it measures remains correct for the model it measures"
+  }
+}
