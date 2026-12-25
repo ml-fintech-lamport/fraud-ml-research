@@ -176,8 +176,11 @@ d'être défendus par écrit :
   abandon de la rigueur.
 - **`Time` exclu des variables.** Correct : c'est un horodatage relatif au premier
   enregistrement, sans équivalent à l'inférence.
-- **Pas de SMOTE en v1.** Décision documentée, et désormais appuyée par des mesures
-  (voir `reports/benchmarks/imbalance_strategies/`).
+- **Pas de SMOTE en v1.** Décision documentée, appuyée par des mesures
+  (`reports/benchmarks/imbalance_strategies/`) et consignée comme fiche de décision
+  (`reports/model_selection/imbalance_handling_decision.md`), qui écrit aussi ce que le
+  pipeline fait réellement contre le déséquilibre : pondération dans la perte, puis
+  calibration.
 
 ---
 

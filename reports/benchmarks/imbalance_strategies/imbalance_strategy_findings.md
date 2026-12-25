@@ -180,6 +180,13 @@ doit être lue que pour la PR-AUC.*
 
 ## 6. Recommandation
 
+> **Décision prise sur la base de ce rapport :**
+> `reports/model_selection/imbalance_handling_decision.md`. Le rééchantillonnage est
+> écarté comme recommandé ici. Le retrait de la pondération pour XGBoost (§4.2) est en
+> revanche **non appliqué** — la fiche écrit pourquoi : résultat non établi sur 5 plis,
+> étude menée sur la configuration du benchmark et non sur celle du champion, et effet de
+> calibration déjà neutralisé par la couche sigmoïde de l'artefact livré.
+
 **Conserver le pipeline v1 sans rééchantillonnage**, et étudier le retrait de la
 pondération de classe pour XGBoost (§4.2).
 

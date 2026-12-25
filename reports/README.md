@@ -5,8 +5,10 @@
 - `statistics/`: corrected repeated-CV pairwise comparisons and their detailed CSV.
 - `validation/`: generalisation protocol: random vs group-aware vs temporal splits and the
   permuted-label negative control, answering whether the models generalise or memorise.
-- `model_selection/`: the five-model shortlist, the RF/XGBoost operating points and the
-  champion decision rule and record.
+- `model_selection/`: the five-model shortlist, the RF/XGBoost operating points, the
+  champion decision rule and record, and the class-imbalance handling decision
+  (`imbalance_handling_decision.md`: what the shipped artifact does about the 0.17%
+  fraud rate, what was measured and rejected, and what stays open).
 - `uncertainty/`: Mondrian class-conditional conformal prediction - verified coverage
   guarantees per class, routing scenarios, and the review cost of each operating point.
 - `visualization/`: PCA, t-SNE and UMAP projections coloured by out-of-fold model
