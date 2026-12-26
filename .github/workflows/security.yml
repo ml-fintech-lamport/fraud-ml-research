@@ -32,4 +32,4 @@ jobs:
       - name: Install the pinned scanner
         run: .github/scripts/install-scanners.sh "$RUNNER_TEMP/bin"
       - name: Critical vulnerabilities in dependencies
-        run: '"$RUNNER_TEMP/bin/trivy" fs --scanners vuln --severity CRITICAL --exit-code 1 .'
+        run: '"$RUNNER_TEMP/bin/trivy" fs --scanners vuln --severity CRITICAL --exit-code 1 --file-patterns "pip:requirements.*\.txt" .'
