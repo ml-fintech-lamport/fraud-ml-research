@@ -165,6 +165,15 @@ racine du dépôt plutôt qu'absolus — ce qui les rend valides après clonage.
 | 10 | La déduplication ignore que `Time` n'est pas une variable du modèle | Faible | 8 063 lignes restent dupliquées sur les features ; **aucune n'est une fraude**, donc sans effet sur PR-AUC ni rappel. À documenter, pas forcément à changer. |
 | 11 | `inference_ms` est un entier : toute latence sous la milliseconde est rapportée comme 0 | Faible | l'histogramme Prometheus couvre le besoin réel |
 
+> **Ajout du 27 décembre.** Cet audit portait sur la conformité des tâches 2 à 6 et ne
+> mentionnait nulle part l'écart le plus important du dossier : **aucune évaluation finale
+> sur un jeu resté intact n'a eu lieu**, et la partition de test de référence ne peut plus
+> en tenir lieu puisqu'elle a alimenté un critère de la règle de départage du champion.
+> Ce n'est pas un défaut de mise en œuvre — il manque une donnée, pas une procédure — mais
+> il conditionne la lecture de tous les chiffres mesurés sur cette partition. Portée,
+> inventaire des usages et formulations soutenables :
+> `reports/evaluation/independent_evaluation_limitation.md`.
+
 ### Ce qui n'est pas un défaut
 
 Trois choix pourraient passer pour des manques et sont en réalité corrects, à condition
