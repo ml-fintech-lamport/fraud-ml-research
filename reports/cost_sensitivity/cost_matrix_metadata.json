@@ -1,0 +1,48 @@
+{
+  "created_at_utc": "2026-12-27T19:08:41.445503+00:00",
+  "what_this_is": "cost-sensitive threshold analysis of the champion; no model is loaded for the out-of-fold path and nothing is retrained",
+  "predictions": "reports/uncertainty/champion_oof_predictions.csv.gz",
+  "dataset": "datasets/creditcard.csv",
+  "cost_matrix": {
+    "false_alert_cost_C_fp": 3.0,
+    "caught_fraud_review_cost_C_tp": 3.0,
+    "missed_fraud_cost_C_fn": "the transaction's own Amount, floored at 0.0",
+    "correct_pass_cost": 0.0,
+    "mean_missed_fraud_cost": 115.93936507936507,
+    "bayes_threshold": 0.025875594522588436,
+    "bayes_rule": "t* = C_fp / (C_fp + C_fn - C_tp), valid only for calibrated probabilities"
+  },
+  "join_self_check": {
+    "rule": "source_row_id indexes raw.drop_duplicates().reset_index(drop=True); the join is correct only if y_true equals the dataset Class of the joined row",
+    "rows": 680940,
+    "unmatched_rows": 0,
+    "label_mismatches": 0,
+    "passed": true,
+    "deduplicated_rows": 283726,
+    "raw_rows": 284807
+  },
+  "threshold_grid": {
+    "points": 602,
+    "low": 1e-05,
+    "high": 0.999,
+    "includes": [
+      0.5,
+      0.025875594522588436
+    ]
+  },
+  "limitations": [
+    "C_fp is not measured anywhere in this project. It must come from the risk owner, and every euro figure here is conditional on it; that is what the sensitivity table is for.",
+    "Amount is a proxy for the loss, not the loss: it models no chargeback, no partial recovery and no customer attrition.",
+    "With the default floor of 0, the 27 frauds of 0.00 are free to miss, which is wrong - they are typically card-testing transactions that precede real fraud. Use --fn-floor to price them.",
+    "Out-of-fold predictions over the training partition: these are scenarios on that partition, not guaranteed counts on a future period.",
+    "A single cost scalar collapses the three-objective Pareto front of reports/threshold_analysis/ into one number, which hides the trade-offs that front was built to show. The two views are complementary, not substitutes.",
+    "The exact cost-minimising threshold is unstable across repeats, because Amount-weighted costs are dominated by a few large frauds. Read the plateau and the cost at the Bayes threshold; do not deploy the argmin.",
+    "The Bayes threshold is only meaningful because the champion is calibrated (sigmoid); on uncalibrated scores the analytic value would be meaningless.",
+    "No independent final evaluation has been run; see reports/evaluation/final_independent_evaluation_protocol.md."
+  ],
+  "outputs": [
+    "reports/cost_sensitivity/cost_threshold_curve.csv",
+    "reports/cost_sensitivity/cost_optimal_thresholds.csv",
+    "reports/cost_sensitivity/cost_matrix_sensitivity.csv"
+  ]
+}

@@ -14,6 +14,11 @@
 - `visualization/`: PCA, t-SNE and UMAP projections coloured by out-of-fold model
   outcome, the neighbourhood-purity measurement that explains the errors, and the
   coordinates file the React dashboard consumes.
+- `cost_sensitivity/`: the threshold decision priced in money - a parameterisable cost
+  matrix over the champion's out-of-fold predictions, with the Bayes threshold it implies,
+  the plateau of thresholds that are as good as the minimum, and the sensitivity to the one
+  cost the project never measured. Read `cost_matrix_findings.md` first; it says why the
+  exact argmin must not be deployed.
 - `evaluation/`: the protocol to follow for the independent final evaluation.
 - `threshold_analysis/`: **SUPERSEDED.** Calibrated out-of-fold scores and sensitivity
   curves for fraud recall, false alerts and human-review scenarios - computed with the
