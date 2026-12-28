@@ -108,8 +108,10 @@ risque, et personne dans le projet n'a arbitré ce rapport de coûts.
 Du cost-sensitive learning au sens propre partirait de `C_fp` et `C_fn` fournis par le
 responsable risque. Sur ce jeu de données, les coûts seraient en outre **dépendants de
 l'exemple** : `Amount` est une variable disponible, et la distribution des montants de
-fraude est très asymétrique — médiane 9,25 €, moyenne 122,21 €, et **les 10 % de fraudes
-les plus chères portent 61 % du montant total volé**. La PR-AUC traite une fraude à 9 €
+fraude est très asymétrique — médiane 9,82 €, moyenne 123,87 €, et **les 10 % de fraudes
+les plus chères portent 62 % du montant total volé** (jeu dédoublonné, 473 fraudes : c'est
+la base sur laquelle travaillent les scripts; le fichier brut en compte 492, d'où une
+médiane de 9,25 € et une moyenne de 122,21 € qu'il ne faut pas mélanger aux précédentes). La PR-AUC traite une fraude à 9 €
 et une fraude à 2 126 € comme identiques.
 
 Ce prolongement n'est pas réalisé. Il relève du seuil, pas de la perte (§7).
@@ -143,13 +145,22 @@ projet. Il est exposé par le service comme la variable d'environnement
 `ML_PREDICTION_THRESHOLD` (`src/service/app.py`), donc modifiable **sans toucher ni au
 modèle ni à l'artefact**.
 
-Mesuré sur la partition de diagnostic, en comptant une fraude manquée au montant de la
-transaction et une revue à un coût fixe, le seuil de coût minimal vaut **0,027**, stable
-pour un coût de revue de 1 € à 10 €, et encadrant le seuil de Bayes théorique de 0,024.
-Le seuil 0,5 coûte alors 13 % à 40 % de plus selon le coût de revue retenu.
+Ce point a depuis été chiffré, dans un rapport dédié :
+`reports/cost_sensitivity/cost_matrix_findings.md`. Le résultat tient en une phrase —
+**le seuil 0,5 n'est optimal sur aucune partition du jeu** — et une seule conclusion
+compte pour la présente fiche : le 0,5 livré n'a jamais été comparé au coût d'une fraude
+manquée.
 
-Ce chiffre n'est pas une recommandation : `C_fp` doit venir du métier, et le seuil
-appartient au responsable risque. Le livrable ML est la courbe et la règle, pas le point.
+Les valeurs elles-mêmes (seuil de Bayes, plateau de seuils équivalents, surcoût du 0,5,
+sensibilité au coût de revue) **ne sont volontairement pas recopiées ici**. Une version
+antérieure de ce paragraphe citait des chiffres préliminaires — un seuil de Bayes à 0,024,
+un surcoût de « 13 à 40 % », un optimum dit stable — qui ont tous divergé de l'analyse
+finale, laquelle conclut au contraire que l'optimum exact est du bruit d'échantillonnage.
+C'est exactement ce que produit la duplication d'un chiffre entre deux documents, et la
+correction consiste à ne plus la pratiquer plutôt qu'à mettre les deux copies d'accord.
+
+Le seuil n'est de toute façon pas une recommandation ML : `C_fp` doit venir du métier, et
+le seuil appartient au responsable risque. Le livrable ML est la courbe et la règle, pas le point.
 Voir `reports/uncertainty/conformal_review_routing_findings.md` pour les compromis en
 comptes, et `reports/threshold_analysis/` (périmé, bandeau en tête) pour l'historique.
 
