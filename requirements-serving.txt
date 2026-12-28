@@ -47,7 +47,8 @@ prometheus-client==0.26.0
 #   if the platform needs a reproducible closure, generate a lock file with
 #   pip-compile from this file rather than hand-editing it.
 # - The champion artefact was logged under Python 3.14.3, and DevOps verified it
-#   under Python 3.12.16 in the ml-service image: it loads, and
+#   under Python 3.12.16 on a python:3.12-slim image - NOT the ml-service image
+#   itself, so the check still has to be repeated there before release: it loads, and
 #   src/evaluation/champion_fingerprint.py --check returned 0, so the 200 published
 #   payloads score identically to 9 decimals. No re-registration was needed. The
 #   artefact is a protocol-5 pickle and every pin above has a cp312 wheel, which is
