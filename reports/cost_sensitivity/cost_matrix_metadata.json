@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-12-27T19:08:41.445503+00:00",
+  "created_at_utc": "2026-12-28T17:06:06.648336+00:00",
   "what_this_is": "cost-sensitive threshold analysis of the champion; no model is loaded for the out-of-fold path and nothing is retrained",
   "predictions": "reports/uncertainty/champion_oof_predictions.csv.gz",
   "dataset": "datasets/creditcard.csv",
@@ -33,7 +33,7 @@
   "limitations": [
     "C_fp is not measured anywhere in this project. It must come from the risk owner, and every euro figure here is conditional on it; that is what the sensitivity table is for.",
     "Amount is a proxy for the loss, not the loss: it models no chargeback, no partial recovery and no customer attrition.",
-    "With the default floor of 0, the 27 frauds of 0.00 are free to miss, which is wrong - they are typically card-testing transactions that precede real fraud. Use --fn-floor to price them.",
+    "With the default floor of 0, the 18 frauds of 0.00 in this partition are free to miss, which is wrong - they are typically card-testing transactions that precede real fraud. Use --fn-floor to price them.",
     "Out-of-fold predictions over the training partition: these are scenarios on that partition, not guaranteed counts on a future period.",
     "A single cost scalar collapses the three-objective Pareto front of reports/threshold_analysis/ into one number, which hides the trade-offs that front was built to show. The two views are complementary, not substitutes.",
     "The exact cost-minimising threshold is unstable across repeats, because Amount-weighted costs are dominated by a few large frauds. Read the plateau and the cost at the Bayes threshold; do not deploy the argmin.",

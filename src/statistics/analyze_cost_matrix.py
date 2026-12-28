@@ -246,12 +246,16 @@ def main() -> None:
                         help="cost of reviewing a caught fraud; defaults to --fp-cost")
     parser.add_argument("--fn-cost", choices=("amount", "fixed"), default="amount",
                         help="missing a fraud costs its own Amount (default) or a fixed value")
-    parser.add_argument("--fn-value", type=float, default=122.21,
-                        help="the fixed cost of a missed fraud, with --fn-cost fixed")
+    parser.add_argument("--fn-value", type=float, default=123.87,
+                        help=("the fixed cost of a missed fraud, with --fn-cost fixed; the "
+                              "default is the mean fraud Amount of the DEDUPLICATED dataset "
+                              "(473 frauds), which is what this script loads - not the 122.21 "
+                              "of the raw file (492 frauds)"))
     parser.add_argument("--fn-floor", type=float, default=0.0,
-                        help=("minimum cost of a missed fraud; 27 frauds in this dataset are "
-                              "0.00 and card-testing frauds precede real ones, so a floor "
-                              "above 0 is defensible (default 0.0)"))
+                        help=("minimum cost of a missed fraud; some frauds carry an Amount "
+                              "of 0.00 and card-testing frauds precede real ones, so a floor "
+                              "above 0 is defensible (default 0.0). The run reports how many "
+                              "such frauds the analysed partition holds."))
     parser.add_argument("--plateau-tolerance", type=float, default=0.01,
                         help=("relative cost tolerance defining the plateau of thresholds "
                               "that are as good as the minimum (default 0.01, i.e. 1%%)"))
@@ -268,6 +272,11 @@ def main() -> None:
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     frame, join_check = load_oof_with_amounts()
     print(f"Out-of-fold predictions : {len(frame):,} rows, join self-check passed")
+
+    unique_rows = frame.drop_duplicates("source_row_id")
+    zero_amount_frauds = int(
+        (unique_rows.loc[unique_rows.y_true == 1, "amount"] == 0).sum()
+    )
 
     mean_fraud_cost = float(
         fn_costs(frame.loc[frame.y_true == 1, "amount"].to_numpy(),
@@ -371,9 +380,9 @@ def main() -> None:
             "sensitivity table is for.",
             "Amount is a proxy for the loss, not the loss: it models no chargeback, no "
             "partial recovery and no customer attrition.",
-            "With the default floor of 0, the 27 frauds of 0.00 are free to miss, which is "
-            "wrong - they are typically card-testing transactions that precede real fraud. "
-            "Use --fn-floor to price them.",
+            f"With the default floor of 0, the {zero_amount_frauds} frauds of 0.00 in this "
+            "partition are free to miss, which is wrong - they are typically card-testing "
+            "transactions that precede real fraud. Use --fn-floor to price them.",
             "Out-of-fold predictions over the training partition: these are scenarios on "
             "that partition, not guaranteed counts on a future period.",
             "A single cost scalar collapses the three-objective Pareto front of "

@@ -29,6 +29,11 @@ Dans la copie de modélisation (après déduplication, 283 726 lignes, 473 fraud
 | Fraudes à 0,00 € | 25 |
 | Part portée par les 10 % de fraudes les plus chères | **62 %** |
 
+Ces chiffres décrivent le **jeu dédoublonné entier** (473 fraudes). La partition
+d'entraînement, sur laquelle portent les prédictions hors pli, en contient 378, dont 18 à
+0,00 € — c'est ce second chiffre que rapportent les métadonnées de l'exécution. Les deux
+sont justes ; seule leur base diffère.
+
 La PR-AUC traite une fraude à 9 € et une fraude à 2 126 € comme identiques, et une cible
 de rappel aussi. **Dix pour cent des fraudes portent près des deux tiers de l'argent.**
 C'est l'angle mort que cette analyse comble.
@@ -77,11 +82,15 @@ coût total est à moins de 1 % du minimum.
 
 ### 3.1 Le minimum exact est du bruit — c'est le résultat principal
 
-Les plateaux des trois répétitions **ne se recouvrent presque pas** : 0,0013–0,152 puis
-0,158–0,328 puis 0,0011–0,0070. L'une d'elles s'étend sur **deux décades** de seuil pour
-moins de 1 % d'écart de coût. Le minimum se déplace de 0,0012 à 0,33 d'une répétition à
-l'autre, et le seuil de Bayes tombe dans le plateau de la répétition 1 mais hors de celui
-des deux autres.
+Les plateaux des trois répétitions sont 0,0013–0,152 / 0,158–0,328 / 0,0011–0,0070. Le
+recouvrement n'est **ni total ni nul, et il faut le dire précisément** : celui de la
+répétition 3 est presque entièrement contenu dans celui de la répétition 1 (elles se
+recouvrent sur 0,0013–0,0070), tandis que celui de la répétition 2 est **disjoint des deux
+autres** et se situe un ordre de grandeur plus haut. Deux répétitions sur trois désignent
+donc la même région de seuils bas ; la troisième est une valeur aberrante. L'une des trois
+s'étend sur **deux décades** pour moins de 1 % d'écart de coût. Le minimum se déplace de
+0,0012 à 0,33 d'une répétition à l'autre, et le seuil de Bayes tombe dans le plateau de la
+répétition 1 mais hors de celui des deux autres.
 
 La raison est mécanique : avec des coûts pondérés par le montant, le total est dominé par
 quelques très grosses fraudes. Qu'une fraude à 2 000 € bascule d'un côté ou de l'autre de
