@@ -19,7 +19,8 @@ jobs:
         with:
           python-version: '3.12'
       # Locked versions and hashes, wheels only: nothing is resolved or built at install time.
-      - run: pip install --require-hashes --only-binary :all: -r .github/requirements-ci.txt
+      - run: |
+          pip install --require-hashes --only-binary :all: -r .github/requirements-ci.txt
       - run: python -m pytest -q --cov=src --cov-report=xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
