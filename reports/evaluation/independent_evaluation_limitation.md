@@ -37,14 +37,38 @@ Inventaire de ce qui l'a scorée :
 | `src/uncertainty/conformal_prediction.py` | jeu de contrôle de la garantie de couverture |
 | `src/data/export_devops_deliverables.py` | les 200 charges utiles d'exemple en sont tirées |
 | `src/evaluation/champion_fingerprint.py` | empreinte de prédiction, sur ces 200 charges |
-| `src/statistics/analyze_cost_matrix.py --with-holdout` | vue hors échantillon de la matrice de coûts |
+| `src/calibration/calibrate_random_forest.py` | même diagnostic pour Random Forest (bloc `reference_holdout`) |
+| `src/calibration/analyze_calibrated_model.py` | analyse du Random Forest calibré, **et seuil d'incertitude illustratif tiré de cette partition** |
+| `src/calibration/analyze_calibrated_xgboost.py` | idem pour XGBoost |
+| `src/statistics/analyze_cost_matrix.py --with-holdout` | vue hors échantillon de la matrice de coûts (arrive avec `reports/cost_sensitivity/`) |
+
+À quoi s'ajoutent deux usages qui ne la scorent pas mais en tirent des lignes publiées :
+`src/data/export_devops_deliverables.py` en extrait les 200 charges utiles, et
+`src/evaluation/champion_fingerprint.py` calcule l'empreinte sur ces 200.
+
+**Et, pour être juste, trois scripts construisent le même découpage et jettent la
+partition** sans jamais la lire : `src/benchmarking/tune_xgboost.py`,
+`src/benchmarking/validate_xgboost_tuned.py` et `src/benchmarking/benchmark_models.py`.
+Le réglage des hyperparamètres, en particulier, n'a pas vu cette partition : il travaille
+sur 30 % de la partition d'entraînement. C'est le point qui aurait été le plus grave, et
+il est propre.
 
 ### Le point décisif
 
-Trois de ces usages sont des diagnostics, et un diagnostic répété suffit déjà à user un
-jeu de test. Mais un usage va plus loin : la comparaison **sigmoïde contre isotonique** est
-mesurée sur cette partition, et elle alimente le **critère 3 de la règle de départage** du
-champion (`reports/model_selection/champion_decision.md`).
+Plusieurs de ces usages sont des diagnostics, et un diagnostic répété suffit déjà à user un
+jeu de test. Mais deux usages vont plus loin : **les critères 4 et 5 de la règle de
+départage du champion sont mesurés sur cette partition**
+(`reports/model_selection/champion_decision.md`). Le critère 4 — rappel au point de
+fonctionnement — est explicitement lu « sur les artefacts calibrés, partition de
+référence », et le critère 5 — exploitabilité de l'incertitude — annonce « sur 56 746
+lignes du holdout », c'est-à-dire cette partition nommément et en entier. Ce sont eux qui
+désignent le champion.
+
+Une version antérieure de cette note attribuait ce rôle au critère 3, la calibration. C'est
+faux, et la règle le dit elle-même : *« ce critère a changé de camp et ne départage
+plus »*. Le critère 3 ne disqualifie personne. L'erreur affaiblissait l'argument, puisque
+les deux critères qui tranchent réellement sont précisément ceux qui se lisent sur cette
+partition.
 
 Autrement dit, cette partition n'a pas seulement été regardée : **elle a participé à une
 décision de sélection**. C'est ce qui la disqualifie définitivement comme jeu de test
@@ -77,7 +101,7 @@ inconnue et non mesurable depuis l'intérieur du dossier.
 | « XGBoost et Random Forest sont statistiquement indiscernables sur la PR-AUC, p de Holm = 1,00 » | « le modèle atteint 0,7913 de PR-AUC » sans la qualifier |
 | « le champion a été choisi par une règle de départage déclarée » | « le champion est le meilleur modèle » |
 | « la probabilité servie est calibrée : moyenne prédite 0,00154 contre prévalence 0,00167 » | « le modèle manquera 21 fraudes sur 95 en production » |
-| « sur la partition de diagnostic, le seuil 0,5 coûte 32 % de trop » | « changer le seuil économisera 32 % » |
+| « sur la partition de diagnostic, le seuil 0,5 coûte 32 % de trop » (`reports/cost_sensitivity/`) | « changer le seuil économisera 32 % » |
 | « le modèle prédit, il ne mémorise pas : trois protocoles le montrent » | « voici la performance du modèle » |
 
 La formule à employer partout, dans le rapport comme à l'oral : **« mesuré sur la
