@@ -7,6 +7,10 @@ a request that cannot ever succeed. Returning `RequestValidationError.errors()`
 directly used to break exactly this, because the `ctx` entry holds the original
 exception object and the response then failed to serialise into a 500.
 
+These run against a surrogate model built in a fixture, not against the champion, so
+they need no artifact and run anywhere. See `surrogate_model_path` for why that is
+sound and for what it deliberately does not cover.
+
 Run from the repository root:
 
     python -m pytest tests -q
@@ -25,19 +29,55 @@ sys.path.insert(0, str(ROOT / "src"))
 
 FEATURES = [f"V{i}" for i in range(1, 29)] + ["Amount"]
 EXAMPLE_REQUEST = ROOT / "examples" / "predict_request.v1.json"
-MODEL_ARTIFACT = ROOT / "models" / "fraud_xgboost_equal_budget_sigmoid_calibrated.joblib"
-
-pytestmark = pytest.mark.skipif(
-    not MODEL_ARTIFACT.is_file(),
-    reason="calibrated model artifact is not present; it is excluded from version control",
-)
 
 
 @pytest.fixture(scope="module")
-def client():
-    from service.app import app  # imported late so the skip above applies first
-    with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client
+def surrogate_model_path(tmp_path_factory) -> Path:
+    """Build a stand-in artifact: the champion's interface, none of its knowledge.
+
+    Not one test below asserts a probability value, so not one of them needs the
+    champion. They assert status codes, the response shape, 422 instead of 5xx,
+    determinism, the rejection of non-finite values and the metric series. A small
+    calibrated ensemble satisfies every one of those, which is what lets these tests
+    run in CI, where the real artifact is deliberately kept out of version control.
+
+    What this does NOT check is that the shipped artifact is the champion. That is the
+    fingerprint's job (src/evaluation/champion_fingerprint.py --check), and the two
+    guarantees are kept apart on purpose: this file locks the contract, the fingerprint
+    locks the identity. test_shipped_artifact.py covers the real file when it is there.
+    """
+    import joblib
+    import numpy as np
+    import pandas as pd
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.ensemble import RandomForestClassifier
+
+    rng = np.random.default_rng(20261227)
+    frame = pd.DataFrame(rng.normal(size=(240, len(FEATURES))), columns=FEATURES)
+    frame["Amount"] = rng.gamma(2.0, 40.0, size=len(frame))
+    labels = (rng.random(len(frame)) < 0.25).astype(int)
+
+    # A forest rather than a bare tree: it carries n_jobs, so the service's thread
+    # pinning is exercised here instead of being silently skipped.
+    model = CalibratedClassifierCV(
+        RandomForestClassifier(n_estimators=8, max_depth=3, random_state=0),
+        method="sigmoid",
+        cv=3,
+    ).fit(frame, labels)
+
+    path = tmp_path_factory.mktemp("surrogate") / "surrogate_calibrated.joblib"
+    joblib.dump(model, path)
+    return path
+
+
+@pytest.fixture(scope="module")
+def client(surrogate_model_path):
+    with pytest.MonkeyPatch.context() as environment:
+        environment.setenv("ML_MODEL_PATH", str(surrogate_model_path))
+        environment.setenv("ML_MODEL_VERSION", "surrogate-contract-test")
+        from service.app import app  # imported late, so the environment above applies
+        with TestClient(app, raise_server_exceptions=False) as test_client:
+            yield test_client
 
 
 @pytest.fixture(scope="module")

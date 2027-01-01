@@ -24,3 +24,8 @@ mlruns.stale-before-pathfix/
 
 # Champion out-of-fold predictions (regenerable with src/uncertainty/generate_champion_oof.py).
 reports/uncertainty/champion_oof_predictions.csv.gz
+
+# Coverage output (CI writes these; the reports are artifacts, not sources).
+.coverage
+coverage.xml
+htmlcov/
