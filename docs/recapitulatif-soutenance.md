@@ -423,7 +423,7 @@ Un jury accueille mieux un dossier qui signale ses propres fautes qu'un dossier 
 | Bascule vers MLflow partagé | attend `MLFLOW_TRACKING_URI` du DevOps |
 | Passage à l'isotonique | décision d'équipe : change les probabilités servies |
 | SLO de latence | à re-mesurer dans Kubernetes, pas sur ma machine |
-| Évaluation finale indépendante | protocole écrit, exécution réservée à l'évaluation finale |
+| Évaluation finale indépendante | protocole écrit, exécution réservée à l'évaluation finale ; portée de la limite dans `reports/evaluation/independent_evaluation_limitation.md` |
 | Seuil métier approuvé | relève du métier, pas du ML |
 
 ---

@@ -1,5 +1,10 @@
 # Protocole à préparer pour l’évaluation finale indépendante
 
+> Ce document décrit **la marche à suivre**. Pour ce que l'absence de cette évaluation
+> implique aujourd'hui — ce que les chiffres du dossier sont, pourquoi la partition de
+> test de référence ne peut plus en tenir lieu, et quelles affirmations sont ou ne sont
+> pas soutenables — voir `independent_evaluation_limitation.md`.
+
 ## Pourquoi cette étape est nécessaire
 
 La validation croisée répétée et les scénarios actuels sont utiles pour comparer des candidats. Le jeu de référence a toutefois déjà servi à des diagnostics; les résultats du projet ne peuvent donc pas être présentés comme une performance finale mesurée sur un jeu resté intact.

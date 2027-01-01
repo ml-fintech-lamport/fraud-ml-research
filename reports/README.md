@@ -14,7 +14,10 @@
 - `visualization/`: PCA, t-SNE and UMAP projections coloured by out-of-fold model
   outcome, the neighbourhood-purity measurement that explains the errors, and the
   coordinates file the React dashboard consumes.
-- `evaluation/`: the protocol to follow for the independent final evaluation.
+- `evaluation/`: the protocol to follow for the independent final evaluation, and
+  `independent_evaluation_limitation.md`, which states what the absence of that evaluation
+  means today - including the fact that the reference test partition fed a selection
+  decision and so cannot serve as a final test set.
 - `threshold_analysis/`: **SUPERSEDED.** Calibrated out-of-fold scores and sensitivity
   curves for fraud recall, false alerts and human-review scenarios - computed with the
   November configurations, not the equal-budget champion, and with a review queue filled
