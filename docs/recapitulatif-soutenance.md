@@ -175,9 +175,28 @@ structurelle, avec une limite nette et identifiée.
 
 ## 6. Le déséquilibre des classes — et la démonstration de la fuite
 
-Six stratégies testées, **appliquées à l'intérieur de chaque pli d'entraînement**, après
-un `StandardScaler` local au pli : aucune, `class_weight`, `RandomUnderSampler`, SMOTE,
-SMOTEENN, SMOTETomek.
+### Ce que fait le pipeline
+
+| # | Mécanisme | Rôle |
+|---|---|---|
+| 1 | `scale_pos_weight = 599,48` dans XGBoost | **traite** le déséquilibre, dans la perte |
+| 2 | calibration sigmoïde à 3 plis par-dessus | **répare** la distorsion de probabilité que la pondération provoque |
+| 3 | stratification du découpage et des plis | conserve les 0,167 % dans chaque pli |
+| 4 | PR-AUC primaire, plus MCC et Brier | **rend le déséquilibre visible** |
+
+**Les données ne sont jamais modifiées.** Le déséquilibre est traité dans la fonction de
+perte, pas dans l'échantillon. Preuve que la calibration fait son travail : sur la
+partition de diagnostic, la probabilité moyenne prédite vaut **0,00154** pour une
+prévalence réelle de **0,00167**, soit une inflation de **×0,92**.
+
+Fiche de décision complète, avec les raisons de conserver la pondération malgré la mesure
+qui suggère de la retirer : `reports/model_selection/imbalance_handling_decision.md`.
+
+### Ce qui a été testé et écarté
+
+Huit stratégies — six familles — testées, **appliquées à l'intérieur de chaque pli
+d'entraînement**, après un `StandardScaler` local au pli : aucune, `class_weight`,
+`RandomUnderSampler` (1:10 et 1:1), SMOTE (1:10 et 1:1), SMOTEENN, SMOTETomek.
 
 | Stratégie | PR-AUC (meilleur modèle) |
 |---|---:|
@@ -421,9 +440,17 @@ les fraudes détectées contre × 34 sur les manquées.
 (0,0066) n'est pas établi, et que l'incertitude de RF est à 98,2 % ex æquo : il faudrait
 envoyer 99,8 % du trafic en revue pour garantir 95 % de couverture, contre 17,8 %.
 
+**« Qu'avez-vous fait contre le déséquilibre ? »** Pondération de classe
+(`scale_pos_weight = 599,48`) dans la perte, puis calibration sigmoïde par-dessus, plis
+stratifiés, et PR-AUC comme métrique primaire. Les données ne sont jamais modifiées.
+
 **« Le rééchantillonnage vous a-t-il aidée ? »** Non, et c'est un résultat. Correctement
 placé dans le pli, il n'apporte rien. Mal placé, il donne une PR-AUC de 1,000 — je l'ai
 démontré exprès.
+
+**« Votre pondération est-elle du cost-sensitive learning ? »** Par le mécanisme oui, par
+l'intention non : 599,48 est le ratio de fréquence des classes, pas un coût arbitré par le
+métier. Il équivaut à poser le seuil au taux de base.
 
 **« Pourquoi un test t corrigé ? »** Les plis partagent des données d'entraînement, donc
 les différences ne sont pas indépendantes ; un t ordinaire sous-estime la variance et
