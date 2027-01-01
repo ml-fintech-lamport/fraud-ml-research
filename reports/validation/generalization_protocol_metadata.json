@@ -82,7 +82,7 @@
     "These protocols compare protocols, not tuned configurations, and none of them replaces an independent final evaluation on untouched data."
   ],
   "outputs": [
-    "C:/Users/Usuario/Desktop/FinTech-ML-Claude/reports/validation/generalization_protocol_folds.csv",
-    "C:/Users/Usuario/Desktop/FinTech-ML-Claude/reports/validation/generalization_protocol_summary.csv"
+    "reports/validation/generalization_protocol_folds.csv",
+    "reports/validation/generalization_protocol_summary.csv"
   ]
 }

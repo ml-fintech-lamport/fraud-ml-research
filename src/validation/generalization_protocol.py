@@ -325,7 +325,8 @@ def main() -> None:
             "These protocols compare protocols, not tuned configurations, and none of them "
             "replaces an independent final evaluation on untouched data.",
         ],
-        "outputs": [folds_path.as_posix(), summary_path.as_posix()],
+        "outputs": [folds_path.relative_to(ROOT).as_posix(),
+                    summary_path.relative_to(ROOT).as_posix()],
     }
     metadata_path = REPORT_DIR / "generalization_protocol_metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
