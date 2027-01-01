@@ -258,3 +258,122 @@ def test_the_figure_window_never_hides_the_rows_the_figure_is_about():
               & (coords[keep_visible, 1] >= y_low) & (coords[keep_visible, 1] <= y_high))
     assert inside.all(), "a highlighted point was clipped out of the figure"
     assert hidden >= 1, "the absurd outlier should have been excluded from the window"
+
+
+# ------------------------------------------------------------------------- cost matrix
+
+from statistics_pkg_shim import (  # noqa: E402  (shim resolves the shadowed package)
+    analyze_cost_matrix as cost_matrix,
+    bayes_threshold, cost_at, fn_costs, load_oof_with_amounts,
+)
+
+
+def _write_cost_fixture(tmp_path, misaligned: bool):
+    """A tiny dataset with one exact duplicate, plus predictions keyed on row ids.
+
+    source_row_id indexes the DEDUPLICATED frame. With misaligned=True the ids are keyed
+    on the raw frame instead, which is the defect this fixture exists to provoke: every
+    id past the duplicate then points at the wrong transaction.
+    """
+    raw = pd.DataFrame({
+        "V1": [0.1, 0.1, 0.2, 0.3, 0.4, 0.5],
+        "Amount": [10.0, 10.0, 20.0, 30.0, 40.0, 50.0],
+        "Class": [0, 0, 0, 1, 0, 0],
+    })
+    data_path = tmp_path / "data.csv"
+    raw.to_csv(data_path, index=False)
+
+    deduplicated = raw.drop_duplicates().reset_index(drop=True)
+    source = raw if misaligned else deduplicated
+    # Only ids the deduplicated lookup covers, so the misaligned case is caught by the
+    # label check and not merely by an id falling off the end of the frame.
+    n = len(deduplicated)
+    oof = pd.DataFrame({
+        "model": "xgboost_champion",
+        "repeat": 1,
+        "fold": 1,
+        "seed": 1,
+        "source_row_id": np.arange(n),
+        "y_true": source["Class"].to_numpy()[:n],
+        "probability": np.linspace(0.01, 0.9, n),
+        "uncertainty": 0.0,
+        "fit_seconds": 1.0,
+    })
+    oof_path = tmp_path / "oof.csv.gz"
+    oof.to_csv(oof_path, index=False)
+    return data_path, oof_path
+
+
+def test_the_join_self_check_accepts_ids_keyed_on_the_deduplicated_frame(tmp_path, monkeypatch):
+    data_path, oof_path = _write_cost_fixture(tmp_path, misaligned=False)
+    monkeypatch.setattr(cost_matrix, "DATA_PATH", data_path)
+    monkeypatch.setattr(cost_matrix, "OOF_PATH", oof_path)
+
+    frame, check = load_oof_with_amounts()
+    assert check["passed"]
+    assert check["label_mismatches"] == 0
+    assert check["raw_rows"] == 6 and check["deduplicated_rows"] == 5
+    assert check["unmatched_rows"] == 0
+    # The fraud is row 2 of the deduplicated frame and carries its own amount.
+    assert frame.loc[frame.y_true == 1, "amount"].tolist() == [30.0]
+
+
+def test_the_join_self_check_rejects_ids_keyed_on_the_raw_frame(tmp_path, monkeypatch):
+    """The misalignment is silent in the data and must be caught, not assumed away.
+
+    Every id here resolves, so only the label comparison can detect the shift: drop that
+    comparison from the self-check and this test is what notices.
+    """
+    data_path, oof_path = _write_cost_fixture(tmp_path, misaligned=True)
+    monkeypatch.setattr(cost_matrix, "DATA_PATH", data_path)
+    monkeypatch.setattr(cost_matrix, "OOF_PATH", oof_path)
+
+    with pytest.raises(SystemExit, match="join self-check failed"):
+        load_oof_with_amounts()
+
+
+@pytest.mark.parametrize("c_fp,c_fn,c_tp", [(3.0, 120.0, 3.0), (1.0, 50.0, 0.0),
+                                            (10.0, 10.0, 2.0)])
+def test_bayes_threshold_is_the_point_where_the_two_decisions_cost_the_same(c_fp, c_fn, c_tp):
+    """t* must be the indifference point of the rule it claims to implement."""
+    t = bayes_threshold(c_fp, c_fn, c_tp)
+    cost_of_flagging = (1.0 - t) * c_fp + t * c_tp
+    cost_of_passing = t * c_fn
+    assert cost_of_flagging == pytest.approx(cost_of_passing)
+
+
+def test_cost_accounting_conserves_every_row_and_every_euro():
+    probability = np.array([0.01, 0.20, 0.60, 0.95, 0.05])
+    is_fraud = np.array([False, True, False, True, True])
+    cost_fn = np.array([0.0, 40.0, 0.0, 500.0, 7.0])
+
+    result = cost_at(probability, is_fraud, cost_fn, 0.5, c_fp=3.0, c_tp=3.0)
+
+    counted = (result["true_positives"] + result["false_positives"]
+               + result["false_negatives"] + result["true_negatives"])
+    assert counted == len(probability)
+    assert result["flagged_rows"] == result["true_positives"] + result["false_positives"]
+    # Only the two frauds below the threshold are lost, and only the flagged rows reviewed.
+    assert result["missed_fraud_cost"] == pytest.approx(47.0)
+    assert result["review_cost"] == pytest.approx(3.0 * result["flagged_rows"])
+    assert result["total_cost"] == pytest.approx(result["missed_fraud_cost"]
+                                                 + result["review_cost"])
+
+
+def test_raising_the_threshold_never_recovers_missed_fraud_money():
+    """Monotonicity: a stricter cut can only lose more money to missed fraud."""
+    rng = np.random.default_rng(7)
+    probability = rng.random(500)
+    is_fraud = rng.random(500) < 0.1
+    cost_fn = rng.gamma(2.0, 50.0, size=500)
+
+    missed = [cost_at(probability, is_fraud, cost_fn, t, 3.0, 3.0)["missed_fraud_cost"]
+              for t in np.linspace(0.01, 0.99, 25)]
+    assert all(b >= a for a, b in zip(missed, missed[1:]))
+
+
+def test_the_fraud_cost_floor_prices_the_zero_euro_frauds():
+    amount = np.array([0.0, 5.0, 100.0])
+    assert fn_costs(amount, "amount", 0.0, 0.0).tolist() == [0.0, 5.0, 100.0]
+    assert fn_costs(amount, "amount", 0.0, 25.0).tolist() == [25.0, 25.0, 100.0]
+    assert fn_costs(amount, "fixed", 122.21, 25.0).tolist() == [122.21, 122.21, 122.21]
